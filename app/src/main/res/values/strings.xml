@@ -696,4 +696,8 @@ disposition rather than other common dispositions for Latin languages. [CHAR LIM
     <string name="save_sensitive_clips">Save sensitive clipboard entries</string>
     <string name="save_sensitive_clips_summary">Include passwords and other entries marked as sensitive in clipboard history</string>
     <string name="backup_in_progress">Backup operation in progress…</string>
+
+    <string name="debug_dump_history">Dump typing history dictionary</string>
+    <string name="debug_dump_user">Dump personal dictionary</string>
+    <string name="debug_dump_contacts">Dump contacts dictionary</string>
 </resources>

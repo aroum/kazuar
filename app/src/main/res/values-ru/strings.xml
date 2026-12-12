@@ -394,4 +394,8 @@
     <string name="save_sensitive_clips">Сохранять конфиденциальные записи</string>
     <string name="save_sensitive_clips_summary">Добавлять в историю пароли и другие записи, помеченные как конфиденциальные</string>
     <string name="backup_in_progress">Работа с резервной копией…</string>
+
+    <string name="debug_dump_history">Выгрузить словарь истории ввода</string>
+    <string name="debug_dump_user">Выгрузить личный словарь</string>
+    <string name="debug_dump_contacts">Выгрузить словарь контактов</string>
 </resources>

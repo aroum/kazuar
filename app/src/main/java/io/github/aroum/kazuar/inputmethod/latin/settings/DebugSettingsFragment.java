@@ -27,6 +27,7 @@ import androidx.preference.PreferenceGroup;
 import androidx.preference.TwoStatePreference;
 
 import io.github.aroum.kazuar.inputmethod.latin.DictionaryDumpBroadcastReceiver;
+import io.github.aroum.kazuar.inputmethod.latin.Dictionary;
 import io.github.aroum.kazuar.inputmethod.latin.DictionaryFacilitatorImpl;
 import io.github.aroum.kazuar.inputmethod.latin.R;
 import io.github.aroum.kazuar.inputmethod.latin.utils.ApplicationUtils;
@@ -77,7 +78,12 @@ public final class DebugSettingsFragment extends SubScreenFragment
         public DictDumpPreference(final Context context, final String dictName) {
             super(context);
             setKey(PREF_KEY_DUMP_DICT_PREFIX + dictName);
-            setTitle("Dump " + dictName + " dictionary");
+            setTitle(switch (dictName) {
+                case Dictionary.TYPE_USER_HISTORY -> R.string.debug_dump_history;
+                case Dictionary.TYPE_USER -> R.string.debug_dump_user;
+                case Dictionary.TYPE_CONTACTS -> R.string.debug_dump_contacts;
+                default -> R.string.prefs_dump_dynamic_dicts;
+            });
             mDictName = dictName;
         }
     }
