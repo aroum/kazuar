@@ -2,7 +2,7 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <solid
-        android:color="#F6F8FA" />
+        android:color="@color/theme_value_keyboard_key_feedback_background_lxx_light_border_f6f8fa" />
     <size
         android:height="5dp"
         android:width="35dp"/>

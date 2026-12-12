@@ -36,6 +36,19 @@ class AnsiThemePaletteTest {
         }
     }
 
+    @Test fun aMonochromePaletteCannotLeakAnyBuiltInRgbColor() {
+        for (dark in listOf(false, true)) {
+            val mode = JSONObject()
+            for (slot in AnsiThemePalette.SLOTS) mode.put(slot, "#334455")
+            val root = JSONObject().put(if (dark) "dark" else "light", mode)
+            val colors = AnsiThemePalette.select(root, dark).resolve()
+            for (field in colors.javaClass.fields) {
+                if (field.type == Int::class.javaPrimitiveType)
+                    assertEquals(field.name, Color.parseColor("#334455"), field.getInt(colors))
+            }
+        }
+    }
+
     @Test fun singleModePaletteWorksInEitherSystemMode() {
         val root = theme().apply { remove("light"); remove("name") }
         AnsiThemePalette.validate(root.toString())

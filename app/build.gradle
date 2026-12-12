@@ -175,9 +175,21 @@ repositories {
     mavenCentral()
 }
 
+// Android defaults and runtime color roles come from the same ANSI palette data.
+def themeOutput = layout.buildDirectory.dir('generated/theme')
+def generateThemeResources = tasks.register('generateThemeResources', Exec) {
+    inputs.files(rootProject.file('tools/generate-theme-resources.py'),
+            file('src/main/res/raw/gruvbox_ansi.json'), file('src/main/res/raw/theme_roles.json'))
+    outputs.dir(themeOutput)
+    commandLine 'python3', rootProject.file('tools/generate-theme-resources.py'),
+            '--output', themeOutput.get().asFile
+}
+android.sourceSets.main.java.srcDir(themeOutput.map { it.dir('java') })
+android.sourceSets.main.res.srcDir(themeOutput.map { it.dir('res') })
+
 // Generation precedes Kotlin/Java compilation and Android resource merging.
 tasks.named('preBuild').configure {
-    dependsOn ':tools:make-keyboard-text:makeText', ':tools:make-emoji-keys:makeEmoji'
+    dependsOn ':tools:make-keyboard-text:makeText', ':tools:make-emoji-keys:makeEmoji', generateThemeResources
 }
 
 // Use the plugin-provided standard library and typed compiler options for app and generators.

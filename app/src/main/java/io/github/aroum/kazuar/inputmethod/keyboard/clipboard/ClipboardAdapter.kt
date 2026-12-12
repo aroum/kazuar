@@ -73,6 +73,12 @@ class ClipboardAdapter(
             val palette = io.github.aroum.kazuar.inputmethod.keyboard.internal.CustomThemeHelper.getActiveThemeColors(itemView.context)
             pinnedIconView.imageTintList = android.content.res.ColorStateList.valueOf(palette.keyTextColor)
             contentView.setTextColor(palette.keyTextColor)
+            if (io.github.aroum.kazuar.inputmethod.keyboard.KeyboardTheme.isDynamicTheme(
+                    io.github.aroum.kazuar.inputmethod.keyboard.KeyboardTheme.getKeyboardTheme(itemView.context).mThemeId)) {
+                itemView.backgroundTintList = android.content.res.ColorStateList(
+                    arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf()),
+                    intArrayOf(palette.keyBackgroundPressed, palette.keyBackground))
+            } else itemView.backgroundTintList = null
         }
 
         override fun onTouch(view: View, event: MotionEvent): Boolean {

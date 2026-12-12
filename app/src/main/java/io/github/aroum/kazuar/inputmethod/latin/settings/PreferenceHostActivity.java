@@ -72,6 +72,20 @@ public abstract class PreferenceHostActivity extends AppCompatActivity
         startPreferenceFragment(fragment, true);
     }
 
+    @Override public boolean onMenuOpened(int featureId, android.view.Menu menu) {
+        boolean opened = super.onMenuOpened(featureId, menu);
+        ThemeViewStyler.applyMenu(menu,
+                io.github.aroum.kazuar.inputmethod.keyboard.internal.CustomThemeHelper.getActiveThemeColors(this));
+        getWindow().getDecorView().post(() -> ThemeViewStyler.attachPopupPalettes(getWindow().getDecorView()));
+        return opened;
+    }
+
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (!hasFocus) getWindow().getDecorView().post(
+                () -> ThemeViewStyler.attachPopupPalettes(getWindow().getDecorView()));
+    }
+
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         if (item.getItemId() == android.R.id.home) {

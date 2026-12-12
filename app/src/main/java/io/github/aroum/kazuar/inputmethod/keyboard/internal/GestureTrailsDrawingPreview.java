@@ -47,8 +47,8 @@ public final class GestureTrailsDrawingPreview extends AbstractDrawingPreview im
 
     private final Handler mDrawingHandler = new Handler();
 
-    public GestureTrailsDrawingPreview(final TypedArray mainKeyboardViewAttr) {
-        mDrawingParams = new GestureTrailDrawingParams(mainKeyboardViewAttr);
+    public GestureTrailsDrawingPreview(final android.content.Context context, final TypedArray mainKeyboardViewAttr) {
+        mDrawingParams = new GestureTrailDrawingParams(context, mainKeyboardViewAttr);
         final Paint gesturePaint = new Paint();
         gesturePaint.setAntiAlias(true);
         gesturePaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC));

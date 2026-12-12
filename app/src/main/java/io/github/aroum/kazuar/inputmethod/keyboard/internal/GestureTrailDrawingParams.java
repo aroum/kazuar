@@ -49,9 +49,8 @@ final class GestureTrailDrawingParams {
 
     public final int mTrailLingerDuration;
 
-    public GestureTrailDrawingParams(final TypedArray mainKeyboardViewAttr) {
-        mTrailColor = mainKeyboardViewAttr.getColor(
-                R.styleable.MainKeyboardView_gestureTrailColor, 0);
+    public GestureTrailDrawingParams(final android.content.Context context, final TypedArray mainKeyboardViewAttr) {
+        mTrailColor = CustomThemeHelper.getActiveThemeColors(context).actionKeyBackground;
         mTrailStartWidth = mainKeyboardViewAttr.getDimension(
                 R.styleable.MainKeyboardView_gestureTrailStartWidth, 0.0f);
         mTrailEndWidth = mainKeyboardViewAttr.getDimension(

@@ -160,6 +160,13 @@ class ClipboardHistoryView @JvmOverloads constructor(
             alphabetKey.setTextColor(customColors.functionalKeyTextColor)
             clearKey.setTextColor(customColors.functionalKeyTextColor)
             clipboardAdapter.itemTextColor = customColors.keyTextColor
+            if (io.github.aroum.kazuar.inputmethod.keyboard.KeyboardTheme.isDynamicTheme(
+                    io.github.aroum.kazuar.inputmethod.keyboard.KeyboardTheme.getKeyboardTheme(context).mThemeId)) {
+                val tint = android.content.res.ColorStateList(arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf()),
+                    intArrayOf(customColors.functionalKeyBackgroundPressed, customColors.functionalKeyBackground))
+                alphabetKey.backgroundTintList = tint
+                clearKey.backgroundTintList = tint
+            }
         }
 
         placeholderView.apply {

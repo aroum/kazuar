@@ -52,15 +52,22 @@ public class KeyPreviewView extends TextView {
     public void setPreviewVisual(final Key key, final KeyboardIconsSet iconsSet,
             final KeyDrawParams drawParams) {
         // What we show as preview should match what we show on a key top in onDraw().
+        if (io.github.aroum.kazuar.inputmethod.keyboard.KeyboardTheme.isDynamicTheme(
+                io.github.aroum.kazuar.inputmethod.keyboard.KeyboardTheme.getKeyboardTheme(getContext()).mThemeId)
+                && getBackground() != null) {
+            getBackground().mutate().setTint(CustomThemeHelper.getActiveThemeColors(getContext()).keyBackground);
+        }
         final int iconId = key.getIconId();
         if (iconId != KeyboardIconsSet.ICON_UNDEFINED) {
-            setCompoundDrawables(null, null, null, key.getPreviewIcon(iconsSet));
+            final Drawable icon = key.getPreviewIcon(iconsSet);
+            if (icon != null) icon.mutate().setTint(CustomThemeHelper.getActiveThemeColors(getContext()).functionalKeyTextColor);
+            setCompoundDrawables(null, null, null, icon);
             setText(null);
             return;
         }
 
         setCompoundDrawables(null, null, null, null);
-        setTextColor(drawParams.mPreviewTextColor);
+        setTextColor(CustomThemeHelper.getActiveThemeColors(getContext()).keyTextColor);
         setTextSize(TypedValue.COMPLEX_UNIT_PX, key.selectPreviewTextSize(drawParams));
         setTypeface(CustomFontStore.resolve(getContext(), key.selectPreviewTypeface(drawParams)));
         // TODO Should take care of temporaryShiftLabel here.

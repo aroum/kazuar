@@ -25,6 +25,7 @@ public class CustomThemeHelper {
         public int keyHintColor;
         public int keyDoubleTapHintColor;
         public int keyBorderColor;
+        public int actionKeyBackground, actionKeyBackgroundPressed, overlayColor;
         public boolean isDark;
         public int menuBackground, menuSurface, menuText, menuSecondaryText, menuAccent;
         public int menuSelection, menuOutline, menuError, menuOnAccent, menuPositive;
@@ -47,22 +48,21 @@ public class CustomThemeHelper {
             if (custom != null) return custom;
         }
         if (KeyboardTheme.isMaterialYou(themeId)) {
-            ThemeColors colors = MaterialYouThemeHelper.getThemeColors(context, themeId);
-            colors.isDark = MaterialYouThemeHelper.isDark(context, themeId);
-            colors.menuBackground = colors.keyboardBackground;
-            colors.menuSurface = colors.keyBackground;
-            colors.menuText = colors.keyTextColor;
-            colors.menuSecondaryText = colors.keyHintColor;
-            colors.menuAccent = colors.keyDoubleTapHintColor;
-            colors.menuSelection = colors.functionalKeyBackground;
-            colors.menuOutline = colors.keyBorderColor;
-            colors.menuError = colors.keyDoubleTapHintColor;
-            colors.menuPositive = colors.keyDoubleTapHintColor;
-            colors.menuOnAccent = colors.menuBackground;
-            return colors;
+            return MaterialYouThemeHelper.getThemeColors(context, themeId);
         }
         boolean dark = MaterialYouThemeHelper.isDark(context, themeId);
-        try { return builtInColors(context, dark); }
+        try {
+            if (dark && (themeId == KeyboardTheme.THEME_ID_LXX_DARK_AMOLED
+                    || themeId == KeyboardTheme.THEME_ID_LXX_AUTO_AMOLED)) {
+                AnsiThemePalette palette = AnsiThemePalette.select(builtIn(context), true);
+                ThemeColors colors = palette.resolve();
+                colors.keyboardBackground = palette.role("background_amoled_black");
+                colors.keyBackground = colors.keyboardBackground;
+                colors.functionalKeyBackground = colors.keyboardBackground;
+                return colors;
+            }
+            return builtInColors(context, dark);
+        }
         catch (Exception failure) { throw new IllegalStateException("Invalid built-in ANSI theme", failure); }
     }
 

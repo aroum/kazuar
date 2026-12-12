@@ -39,6 +39,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import io.github.aroum.kazuar.inputmethod.latin.settings.CustomFontStore;
 import io.github.aroum.kazuar.inputmethod.compat.TabHostCompat;
 import io.github.aroum.kazuar.inputmethod.keyboard.Key;
+import io.github.aroum.kazuar.inputmethod.keyboard.KeyboardTheme;
 import io.github.aroum.kazuar.inputmethod.keyboard.KeyboardActionListener;
 import io.github.aroum.kazuar.inputmethod.keyboard.KeyboardLayoutSet;
 import io.github.aroum.kazuar.inputmethod.keyboard.KeyboardView;
@@ -162,6 +163,9 @@ public final class EmojiPalettesView extends LinearLayout
         // TODO: Replace background color with its own setting rather than using the
         //       category page indicator background as a workaround.
         iconView.setBackgroundColor(mCategoryPageIndicatorBackground);
+        final io.github.aroum.kazuar.inputmethod.keyboard.internal.CustomThemeHelper.ThemeColors palette =
+                io.github.aroum.kazuar.inputmethod.keyboard.internal.CustomThemeHelper.getActiveThemeColors(getContext());
+        iconView.setImageTintList(android.content.res.ColorStateList.valueOf(palette.functionalKeyTextColor));
         iconView.setImageResource(mEmojiCategory.getCategoryTabIcon(categoryId));
         iconView.setContentDescription(mEmojiCategory.getAccessibilityDescription(categoryId));
         tspec.setIndicator(iconView);
@@ -367,7 +371,7 @@ public final class EmojiPalettesView extends LinearLayout
     private static void setupAlphabetKey(final TextView alphabetKey, final String label,
                                          final KeyDrawParams params) {
         alphabetKey.setText(label);
-        alphabetKey.setTextColor(params.mFunctionalTextColor);
+        alphabetKey.setTextColor(io.github.aroum.kazuar.inputmethod.keyboard.internal.CustomThemeHelper.getActiveThemeColors(alphabetKey.getContext()).functionalKeyTextColor);
         alphabetKey.setTextSize(TypedValue.COMPLEX_UNIT_PX, params.mLabelSize);
         alphabetKey.setTypeface(CustomFontStore.resolve(alphabetKey.getContext(), params.mTypeface));
     }
@@ -383,6 +387,24 @@ public final class EmojiPalettesView extends LinearLayout
         if (spacebarResId != 0) {
             // TODO: Remove this workaround to place the spacebar icon.
             mSpacebarIcon.setBackgroundResource(spacebarResId);
+        }
+        final io.github.aroum.kazuar.inputmethod.keyboard.internal.CustomThemeHelper.ThemeColors palette =
+                io.github.aroum.kazuar.inputmethod.keyboard.internal.CustomThemeHelper.getActiveThemeColors(getContext());
+        final android.content.res.ColorStateList tint = android.content.res.ColorStateList.valueOf(palette.functionalKeyTextColor);
+        mDeleteKey.setImageTintList(tint);
+        mSpacebarIcon.setBackgroundTintList(tint);
+        setBackgroundColor(palette.keyboardBackground);
+        for (int i = 0; i < mTabHost.getTabWidget().getChildCount(); i++) {
+            final View tab = mTabHost.getTabWidget().getChildAt(i);
+            if (tab instanceof ImageView) ((ImageView) tab).setImageTintList(tint);
+        }
+        if (KeyboardTheme.isDynamicTheme(KeyboardTheme.getKeyboardTheme(getContext()).mThemeId)) {
+            mEmojiCategoryPageIndicatorView.setColors(palette.keyTextColor, palette.keyboardBackground);
+            android.content.res.ColorStateList background = new android.content.res.ColorStateList(
+                    new int[][]{new int[]{android.R.attr.state_pressed}, new int[]{}},
+                    new int[]{palette.functionalKeyBackgroundPressed, palette.functionalKeyBackground});
+            mDeleteKey.setBackgroundTintList(background);
+            mSpacebar.setBackgroundTintList(background);
         }
         final KeyDrawParams params = new KeyDrawParams();
         params.updateParams(mEmojiLayoutParams.getActionBarHeight(), keyVisualAttr);

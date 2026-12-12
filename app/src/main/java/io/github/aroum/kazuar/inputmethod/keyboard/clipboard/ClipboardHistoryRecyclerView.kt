@@ -66,6 +66,11 @@ class ClipboardHistoryRecyclerView @JvmOverloads constructor(
 
         override fun onDrawOver(canvas: Canvas, parent: RecyclerView, state: State) {
             super.onDrawOver(canvas, parent, state)
+            if (io.github.aroum.kazuar.inputmethod.keyboard.KeyboardTheme.isDynamicTheme(
+                    io.github.aroum.kazuar.inputmethod.keyboard.KeyboardTheme.getKeyboardTheme(parent.context).mThemeId)) {
+                paint.color = io.github.aroum.kazuar.inputmethod.keyboard.internal.CustomThemeHelper
+                    .getActiveThemeColors(parent.context).keyBorderColor
+            }
             canvas.drawLine(parent.paddingLeft.toFloat(),
                     parent.height - paint.strokeWidth / 2,
                     parent.width.toFloat() - parent.paddingRight.toFloat(),

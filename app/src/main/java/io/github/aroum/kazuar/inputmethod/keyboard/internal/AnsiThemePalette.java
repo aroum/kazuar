@@ -49,44 +49,57 @@ public final class AnsiThemePalette {
 
     public int color(int slot) { return colors[slot]; }
 
-    /** Component-wise neutral ramps preserve Gruvbox's warm gray tones in both modes. */
-    public int neutral(int redStep, int greenStep, int blueStep) {
-        int[] steps = {redStep, greenStep, blueStep};
-        int[] span = dark ? new int[]{195, 179, 138} : new int[]{191, 185, 145};
-        int result = 0xff000000;
-        for (int i = 0; i < 3; i++) {
-            int shift = 16 - 8 * i;
-            int bg = (colors[0] >>> shift) & 255;
-            int fg = (colors[15] >>> shift) & 255;
-            int channel = bg + Math.round((fg - bg) * (steps[i] / (float) span[i]));
-            result |= Math.max(0, Math.min(255, channel)) << shift;
+    /** Contrast-relative tone recipes are shared with generated Android resource colors. */
+    public int role(String name) {
+        try {
+            org.json.JSONArray recipe = GeneratedThemeRoles.DATA.getJSONObject(dark ? "dark" : "light").getJSONArray(name);
+            String slot = recipe.getString(0);
+            int index = java.util.Arrays.asList(SLOTS).indexOf(slot);
+            if (index < 0) throw new IllegalArgumentException("Unknown ANSI slot: " + slot);
+            int base = color(index);
+            int[] span = dark ? GeneratedThemeRoles.DARK_SPAN : GeneratedThemeRoles.LIGHT_SPAN;
+            int result = 0xff000000;
+            for (int i = 0; i < 3; i++) {
+                int shift = 16 - i * 8;
+                int channel = (base >>> shift) & 255;
+                if (recipe.length() == 4) {
+                    int contrast = ((color(15) >>> shift) & 255) - ((color(0) >>> shift) & 255);
+                    channel += Math.round(contrast * (recipe.getInt(i + 1) / (float) span[i]));
+                }
+                result |= Math.max(0, Math.min(255, channel)) << shift;
+            }
+            return result;
+        } catch (org.json.JSONException error) {
+            throw new IllegalStateException("Invalid theme role: " + name, error);
         }
-        return result;
     }
 
     public CustomThemeHelper.ThemeColors resolve() {
         CustomThemeHelper.ThemeColors c = new CustomThemeHelper.ThemeColors();
         c.isDark = dark;
-        c.keyboardBackground = color(0);
-        c.keyBackground = dark ? neutral(20,16,14) : neutral(16,22,21);
-        c.keyBackgroundPressed = dark ? neutral(40,33,29) : neutral(38,45,38);
-        c.functionalKeyBackground = dark ? neutral(10,8,7) : c.keyBackgroundPressed;
-        c.functionalKeyBackgroundPressed = c.keyBackgroundPressed;
-        c.keyTextColor = dark ? color(15) : neutral(211,201,159);
-        c.functionalKeyTextColor = dark ? neutral(173,156,121) : color(15);
-        c.keyHintColor = color(4);
-        c.keyDoubleTapHintColor = color(11);
-        c.keyBorderColor = dark ? neutral(-11,-8,-7) : neutral(62,67,52);
-        c.menuBackground = color(0);
-        c.menuSurface = c.keyBackground;
-        c.menuText = color(15);
-        c.menuSecondaryText = dark ? neutral(149,134,107) : neutral(149,149,115);
-        c.menuAccent = color(12);
-        c.menuSelection = c.keyBackgroundPressed;
-        c.menuOutline = color(7);
-        c.menuError = color(9);
-        c.menuPositive = color(10);
-        c.menuOnAccent = color(0);
+        c.keyboardBackground = role("keyboardBackground");
+        c.keyBackground = role("keyBackground");
+        c.keyBackgroundPressed = role("keyBackgroundPressed");
+        c.functionalKeyBackground = role("functionalKeyBackground");
+        c.functionalKeyBackgroundPressed = role("functionalKeyBackgroundPressed");
+        c.keyTextColor = role("keyTextColor");
+        c.functionalKeyTextColor = role("functionalKeyTextColor");
+        c.keyHintColor = role("keyHintColor");
+        c.keyDoubleTapHintColor = role("keyDoubleTapHintColor");
+        c.keyBorderColor = role("keyBorderColor");
+        c.actionKeyBackground = role("actionKeyBackground");
+        c.actionKeyBackgroundPressed = role("actionKeyBackgroundPressed");
+        c.menuBackground = role("menuBackground");
+        c.menuSurface = role("menuSurface");
+        c.menuSelection = role("menuSelection");
+        c.menuText = role("menuText");
+        c.menuOnAccent = role("menuOnAccent");
+        c.menuAccent = role("menuAccent");
+        c.menuOutline = role("menuOutline");
+        c.menuError = role("menuError");
+        c.menuPositive = role("menuPositive");
+        c.menuSecondaryText = role("menuSecondaryText");
+        c.overlayColor = role("overlayColor");
         return c;
     }
 }

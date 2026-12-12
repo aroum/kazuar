@@ -45,6 +45,30 @@ public final class ThemeViewStyler {
         };
     }
 
+    /** Public window inspection catches menu/spinner popups owned by this activity, never IME windows. */
+    public static void attachPopupPalettes(View owner) {
+        if (owner.getApplicationWindowToken() == null) return;
+        for (View popup : android.view.inspector.WindowInspector.getGlobalWindowViews()) {
+            if (popup == owner || !owner.getApplicationWindowToken().equals(popup.getApplicationWindowToken())) continue;
+            if (!(popup.getLayoutParams() instanceof android.view.WindowManager.LayoutParams)) continue;
+            int type = ((android.view.WindowManager.LayoutParams) popup.getLayoutParams()).type;
+            if (type != android.view.WindowManager.LayoutParams.TYPE_APPLICATION_PANEL
+                    && type != android.view.WindowManager.LayoutParams.TYPE_APPLICATION_SUB_PANEL
+                    && type != android.view.WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG) continue;
+            if (Boolean.TRUE.equals(popup.getTag(R.id.theme_popup_attached))) continue;
+            popup.setTag(R.id.theme_popup_attached, true);
+            Runnable stop = FontViewStyler.watchDialog(popup);
+            popup.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override public void onViewAttachedToWindow(View view) {}
+                @Override public void onViewDetachedFromWindow(View view) {
+                    stop.run();
+                    view.setTag(R.id.theme_popup_attached, null);
+                    view.removeOnAttachStateChangeListener(this);
+                }
+            });
+        }
+    }
+
     public static void apply(View root) {
         ThemeColors palette = CustomThemeHelper.getActiveThemeColors(root.getContext());
         Drawable background = root.getBackground();
@@ -54,7 +78,7 @@ public final class ThemeViewStyler {
         java.util.List<Integer> key = java.util.Arrays.asList(palette.menuBackground, palette.menuSurface,
                 palette.menuText, palette.menuSecondaryText, palette.menuAccent, palette.menuSelection,
                 palette.menuOutline, palette.menuError, palette.menuOnAccent);
-        apply(root, palette, false, key);
+        apply(root, palette, false, key, Boolean.TRUE.equals(root.getTag(R.id.theme_dialog_root)));
     }
 
     private static ColorStateList text(int color) {
@@ -63,6 +87,7 @@ public final class ThemeViewStyler {
     }
 
     public static void applyMenu(Menu menu, ThemeColors c) {
+        if (menu == null) return;
         for (int i = 0; i < menu.size(); i++) {
             MenuItem item = menu.getItem(i);
             ColorStateList iconTint = item.getIconTintList();
@@ -86,7 +111,7 @@ public final class ThemeViewStyler {
 
     private record AppliedPalette(java.util.List<Integer> colors, boolean heading) {}
 
-    private static void apply(View view, ThemeColors c, boolean heading, java.util.List<Integer> key) {
+    private static void apply(View view, ThemeColors c, boolean heading, java.util.List<Integer> key, boolean surfaceWindow) {
         heading |= view.isAccessibilityHeading();
         AppliedPalette previous = (AppliedPalette) view.getTag(R.id.theme_palette_key);
         boolean changed = previous == null || previous.heading() != heading || !previous.colors().equals(key);
@@ -106,6 +131,8 @@ public final class ThemeViewStyler {
             return;
         }
         if (changed) {
+            if (surfaceWindow && view instanceof ViewGroup && view.getBackground() != null)
+                view.getBackground().mutate().setTint(c.menuSurface);
             if (view.getBackground() instanceof android.graphics.drawable.RippleDrawable)
                 ((android.graphics.drawable.RippleDrawable) view.getBackground()).setColor(
                         ColorStateList.valueOf(ColorUtils.setAlphaComponent(c.menuAccent, 32)));
@@ -161,7 +188,7 @@ public final class ThemeViewStyler {
         }
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) apply(group.getChildAt(i), c, heading, key);
+            for (int i = 0; i < group.getChildCount(); i++) apply(group.getChildAt(i), c, heading, key, surfaceWindow);
         }
     }
 }

@@ -159,6 +159,18 @@ public class ShrunkApkSmokeTest {
                             assertTrue(dialog.requireDialog() instanceof androidx.appcompat.app.AlertDialog);
                             dialog.dismiss(); activity.getSupportFragmentManager().executePendingTransactions();
                         }
+                        android.widget.TextView popupLabel = new android.widget.TextView(activity);
+                        popupLabel.setText("Palette popup");
+                        popupLabel.setTextColor(android.graphics.Color.MAGENTA);
+                        android.widget.PopupWindow popup = new android.widget.PopupWindow(popupLabel, 240, 80, true);
+                        popup.setWindowLayoutType(android.view.WindowManager.LayoutParams.TYPE_APPLICATION_SUB_PANEL);
+                        try {
+                            popup.showAsDropDown(activity.findViewById(
+                                    io.github.aroum.kazuar.inputmethod.latin.R.id.settings_toolbar));
+                            ThemeViewStyler.attachPopupPalettes(activity.getWindow().getDecorView());
+                            assertEquals(io.github.aroum.kazuar.inputmethod.keyboard.internal.CustomThemeHelper
+                                    .getActiveThemeColors(activity).menuText, popupLabel.getCurrentTextColor());
+                        } finally { popup.dismiss(); }
                     });
                     scenario.recreate();
                     scenario.onActivity(activity -> assertNotNull(activity.getSupportActionBar()));

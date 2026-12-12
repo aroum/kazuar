@@ -21,3 +21,11 @@ See the complete [Gruvbox day/night example](samples/theme_sample.json). Import 
 The active palette applies to keyboard text and key surfaces, suggestions, incognito/clipboard/voice controls, clipboard contents and pin icons, settings text, switches, toolbar/menu icons and dialogs. Incognito and clipboard icons are vector masks tinted with the palette foreground rather than precolored bitmaps. Fonts and their import/export behavior are independent of themes.
 
 Settings backups and full backups include the imported ANSI JSON. Invalid palettes are rejected before applying imported settings. Built-in Gruvbox remains the default; regression tests cover its existing light and dark colors.
+
+## One color source
+
+`app/src/main/res/raw/gruvbox_ansi.json` is the built-in RGB source. `theme_roles.json` describes contrast-relative tone recipes and resource aliases, without independent RGB colors. `:app:generateThemeResources` generates both Android color resources and Java runtime recipes from those inputs before compilation. This preserves the existing Gruvbox tones and key geometry without maintaining a second hardcoded XML palette.
+
+Material You remains a separate system palette provider: its ten original keyboard colors still resolve directly from Android's wallpaper-derived tonal resources. Custom ANSI files do not override Material You. The regression suite checks these bindings in light/dark/automatic modes on Android 13 and 16.
+
+Incognito, clipboard, key/preview controls, emoji category/delete/space controls, clipboard pins and menu icons receive theme tints. Menu popup windows use the same palette as their owning settings activity. The launcher artwork and multicolor emoji glyphs are artwork, not monochrome UI masks.

@@ -1,120 +1,83 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-/*
-**
-** Copyright 2012, The Android Open Source Project
-**
-** Licensed under the Apache License, Version 2.0 (the "License");
-** you may not use this file except in compliance with the License.
-** You may obtain a copy of the License at
-**
-**     http://www.apache.org/licenses/LICENSE-2.0
-**
-** Unless required by applicable law or agreed to in writing, software
-** distributed under the License is distributed on an "AS IS" BASIS,
-** WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-** See the License for the specific language governing permissions and
-** limitations under the License.
-*/
--->
-
-<resources xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Color resources for IceCreamSandwich theme. Base color = 33B5E5 -->
-    <!-- android:color/holo_blue_light value is #FF33B5E5 -->
-    <color name="highlight_color_ics">#FF33B5E5</color>
-    <color name="typed_word_color_ics">#D833B5E5</color>
-    <color name="suggested_word_color_ics">#B233B5E5</color>
-    <color name="highlight_translucent_color_ics">#9933B5E5</color>
-    <color name="key_text_color_holo">@android:color/white</color>
-    <color name="key_text_inactivated_color_holo">#66E0E4E5</color>
-    <color name="key_hint_letter_color_holo">#80000000</color>
-    <color name="key_hint_label_color_holo">#A0FFFFFF</color>
-    <color name="key_shifted_letter_hint_inactivated_color_holo">#66E0E4E5</color>
-    <color name="key_shifted_letter_hint_activated_color_holo">@android:color/white</color>
-    <color name="spacebar_text_color_holo">#FFC0C0C0</color>
-    <color name="spacebar_text_shadow_color_holo">#80000000</color>
-    <color name="gesture_floating_preview_color_holo">#C0000000</color>
-    <color name="emoji_tab_page_indicator_background_holo">#111111</color>
-    <!-- Color resources for KLP theme. Base color = F0F0F0 -->
-    <color name="highlight_color_klp">#FFF0F0F0</color>
-    <color name="typed_word_color_klp">#D8F0F0F0</color>
-    <color name="suggested_word_color_klp">#B2F0F0F0</color>
-    <color name="highlight_translucent_color_klp">#99E0E0E0</color>
-
-    <!-- Color resources for LXX_Light theme.
-         15%:0x26 70%:0xB3 75%:0xC0 80%:0xCC 85%:0xD9 90%:0xE6 -->
-    <color name="key_text_color_lxx_light">#282828</color>
-    <color name="key_functional_text_color_lxx_light">#3c3836</color>
-    <color name="key_text_inactive_color_lxx_light">#458588</color>
-    <color name="key_hint_letter_color_lxx_light">#458588</color>
-    <color name="key_double_tap_hint_color_lxx_light">#b57614</color>
-    <color name="language_on_spacebar_text_color_lxx_light">#B3282828</color>
-    <color name="highlight_color_lxx_light">#af3a03</color>
-    <color name="auto_correct_color_lxx_light">#79740e</color>
-    <color name="typed_word_color_lxx_light">#D9282828</color>
-    <color name="suggested_word_color_lxx_light">#B3282828</color>
-    <color name="gesture_trail_color_lxx_light">#af3a03</color>
-    <color name="sliding_key_input_preview_color_lxx_light">#076678</color>
-    <color name="key_background_lxx_light">#00000000</color>
-    <color name="key_background_pressed_lxx_light">#d5c4a1</color>
-    <color name="action_key_background_lxx_light">#af3a03</color>
-    <color name="action_key_background_pressed_lxx_light">#9d0006</color>
-    <color name="suggested_word_background_selected_lxx_light">#ebdbb2</color>
-    <color name="gesture_floating_preview_color_lxx_light">#E6fbf1c7</color>
-    <color name="emoji_tab_page_indicator_background_lxx_light">#ebdbb2</color>
-    <color name="keyboard_background_lxx_light">#fbf1c7</color>
-    <!-- Color resources for LXX_Light_Border theme.
-         15%:0x26 70%:0xB3 75%:0xC0 80%:0xCC 85%:0xD9 90%:0xE6 -->
-    <color name="keyboard_background_lxx_light_border">#fbf1c7</color>
-    <color name="key_background_normal_lxx_light_border">#ebdbb2</color>
-    <color name="key_background_pressed_lxx_light_border">#d5c4a1</color>
-    <color name="key_background_functional_lxx_light_border">#d5c4a1</color>
-    <color name="key_bottom_bevel_lxx_light">#bdae93</color>
-    <color name="emoji_tab_page_indicator_background_lxx_light_border">#d5c4a1</color>
-
-    <!-- Color resources for LXX_Dark theme.
-         10%:0x19 50%:0x80 70%:0xB3 75%:0xC0 80%:0xCC 85%:0xD9 90%:0xE6  -->
-    <color name="key_text_color_lxx_dark">#ebdbb2</color>
-    <color name="key_functional_text_color_lxx_dark">#d5c4a1</color>
-    <color name="key_text_inactive_color_lxx_dark">#458588</color>
-    <color name="key_hint_letter_color_lxx_dark">#458588</color>
-    <color name="key_double_tap_hint_color_lxx_dark">#fabd2f</color>
-    <color name="language_on_spacebar_text_color_lxx_dark">#B3ebdbb2</color>
-    <color name="highlight_color_lxx_dark">#fe8019</color>
-    <color name="auto_correct_color_lxx_dark">#ebdbb2</color>
-    <color name="typed_word_color_lxx_dark">#D9ebdbb2</color>
-    <color name="suggested_word_color_lxx_dark">#B3ebdbb2</color>
-    <color name="gesture_trail_color_lxx_dark">#fe8019</color>
-    <color name="sliding_key_input_preview_color_lxx_dark">#d65d0e</color>
-    <color name="key_background_lxx_dark">#00000000</color>
-    <color name="key_background_pressed_lxx_dark">#504945</color>
-    <color name="action_key_background_lxx_dark">#fe8019</color>
-    <color name="action_key_background_pressed_lxx_dark">#d65d0e</color>
-    <color name="suggested_word_background_selected_lxx_dark">#3c3836</color>
-    <color name="gesture_floating_preview_color_lxx_dark">#E6282828</color>
-    <color name="emoji_tab_page_indicator_background_lxx_dark">#32302f</color>
-    <color name="keyboard_background_lxx_dark">#282828</color>
-    <!-- Color resources for LXX_Dark_Border theme.
-         15%:0x26 70%:0xB3 75%:0xC0 80%:0xCC 85%:0xD9 90%:0xE6 -->
-    <color name="keyboard_background_lxx_dark_border">#282828</color>
-    <color name="key_background_normal_lxx_dark_border">#3c3836</color>
-    <color name="key_background_pressed_lxx_dark_border">#504945</color>
-    <color name="key_background_functional_lxx_dark_border">#32302f</color>
-    <color name="key_bottom_bevel_lxx_dark">#1d2021</color>
-    <color name="emoji_tab_page_indicator_background_lxx_dark_border">#32302f</color>
-    <!-- Color resources for LXX_Dark_Amoled theme.
-         15%:0x26 70%:0xB3 75%:0xC0 80%:0xCC 85%:0xD9 90%:0xE6 -->
-    <color name="background_amoled_black">#000000</color>
-    <color name="background_amoled_dark">#1A1A1A</color>
-
-    <color name="popup_background_material_dark_theme">#ff3c474c</color>
-
-    <!-- Color resources for setup wizard and tutorial -->
-    <color name="setup_background">#FFEBEBEB</color>
-    <color name="setup_text_dark">#FF707070</color>
-    <color name="setup_text_action">@android:color/holo_blue_light</color>
-    <color name="setup_step_background">@android:color/background_light</color>
-    <color name="setup_welcome_video_margin_color">#FFCCCCCC</color>
-    <!-- Accent color for the notification. We need to match this to the OS build -->
-    <color name="notification_accent_color">#FF607D8B</color>
+<!-- RGB values are generated from gruvbox_ansi.json and theme_roles.json. -->
+<resources>
+    <color name="highlight_color_ics">@color/theme_value_highlight_color_ics</color>
+    <color name="typed_word_color_ics">@color/theme_value_typed_word_color_ics</color>
+    <color name="suggested_word_color_ics">@color/theme_value_suggested_word_color_ics</color>
+    <color name="highlight_translucent_color_ics">@color/theme_value_highlight_translucent_color_ics</color>
+    <color name="key_text_color_holo">@color/theme_value_key_text_color_holo</color>
+    <color name="key_text_inactivated_color_holo">@color/theme_value_key_text_inactivated_color_holo</color>
+    <color name="key_hint_letter_color_holo">@color/theme_value_key_hint_letter_color_holo</color>
+    <color name="key_hint_label_color_holo">@color/theme_value_key_hint_label_color_holo</color>
+    <color name="key_shifted_letter_hint_inactivated_color_holo">@color/theme_value_key_shifted_letter_hint_inactivated_color_holo</color>
+    <color name="key_shifted_letter_hint_activated_color_holo">@color/theme_value_key_shifted_letter_hint_activated_color_holo</color>
+    <color name="spacebar_text_color_holo">@color/theme_value_spacebar_text_color_holo</color>
+    <color name="spacebar_text_shadow_color_holo">@color/theme_value_spacebar_text_shadow_color_holo</color>
+    <color name="gesture_floating_preview_color_holo">@color/theme_value_gesture_floating_preview_color_holo</color>
+    <color name="emoji_tab_page_indicator_background_holo">@color/theme_value_emoji_tab_page_indicator_background_holo</color>
+    <color name="highlight_color_klp">@color/theme_value_highlight_color_klp</color>
+    <color name="typed_word_color_klp">@color/theme_value_typed_word_color_klp</color>
+    <color name="suggested_word_color_klp">@color/theme_value_suggested_word_color_klp</color>
+    <color name="highlight_translucent_color_klp">@color/theme_value_highlight_translucent_color_klp</color>
+    <color name="key_text_color_lxx_light">@color/theme_value_key_text_color_lxx_light</color>
+    <color name="key_functional_text_color_lxx_light">@color/theme_value_key_functional_text_color_lxx_light</color>
+    <color name="key_text_inactive_color_lxx_light">@color/theme_value_key_text_inactive_color_lxx_light</color>
+    <color name="key_hint_letter_color_lxx_light">@color/theme_value_key_hint_letter_color_lxx_light</color>
+    <color name="key_double_tap_hint_color_lxx_light">@color/theme_value_key_double_tap_hint_color_lxx_light</color>
+    <color name="language_on_spacebar_text_color_lxx_light">@color/theme_value_language_on_spacebar_text_color_lxx_light</color>
+    <color name="highlight_color_lxx_light">@color/theme_value_highlight_color_lxx_light</color>
+    <color name="auto_correct_color_lxx_light">@color/theme_value_auto_correct_color_lxx_light</color>
+    <color name="typed_word_color_lxx_light">@color/theme_value_typed_word_color_lxx_light</color>
+    <color name="suggested_word_color_lxx_light">@color/theme_value_suggested_word_color_lxx_light</color>
+    <color name="gesture_trail_color_lxx_light">@color/theme_value_gesture_trail_color_lxx_light</color>
+    <color name="sliding_key_input_preview_color_lxx_light">@color/theme_value_sliding_key_input_preview_color_lxx_light</color>
+    <color name="key_background_lxx_light">@color/theme_value_key_background_lxx_light</color>
+    <color name="key_background_pressed_lxx_light">@color/theme_value_key_background_pressed_lxx_light</color>
+    <color name="action_key_background_lxx_light">@color/theme_value_action_key_background_lxx_light</color>
+    <color name="action_key_background_pressed_lxx_light">@color/theme_value_action_key_background_pressed_lxx_light</color>
+    <color name="suggested_word_background_selected_lxx_light">@color/theme_value_suggested_word_background_selected_lxx_light</color>
+    <color name="gesture_floating_preview_color_lxx_light">@color/theme_value_gesture_floating_preview_color_lxx_light</color>
+    <color name="emoji_tab_page_indicator_background_lxx_light">@color/theme_value_emoji_tab_page_indicator_background_lxx_light</color>
+    <color name="keyboard_background_lxx_light">@color/theme_value_keyboard_background_lxx_light</color>
+    <color name="keyboard_background_lxx_light_border">@color/theme_value_keyboard_background_lxx_light_border</color>
+    <color name="key_background_normal_lxx_light_border">@color/theme_value_key_background_normal_lxx_light_border</color>
+    <color name="key_background_pressed_lxx_light_border">@color/theme_value_key_background_pressed_lxx_light_border</color>
+    <color name="key_background_functional_lxx_light_border">@color/theme_value_key_background_functional_lxx_light_border</color>
+    <color name="key_bottom_bevel_lxx_light">@color/theme_value_key_bottom_bevel_lxx_light</color>
+    <color name="emoji_tab_page_indicator_background_lxx_light_border">@color/theme_value_emoji_tab_page_indicator_background_lxx_light_border</color>
+    <color name="key_text_color_lxx_dark">@color/theme_value_key_text_color_lxx_dark</color>
+    <color name="key_functional_text_color_lxx_dark">@color/theme_value_key_functional_text_color_lxx_dark</color>
+    <color name="key_text_inactive_color_lxx_dark">@color/theme_value_key_text_inactive_color_lxx_dark</color>
+    <color name="key_hint_letter_color_lxx_dark">@color/theme_value_key_hint_letter_color_lxx_dark</color>
+    <color name="key_double_tap_hint_color_lxx_dark">@color/theme_value_key_double_tap_hint_color_lxx_dark</color>
+    <color name="language_on_spacebar_text_color_lxx_dark">@color/theme_value_language_on_spacebar_text_color_lxx_dark</color>
+    <color name="highlight_color_lxx_dark">@color/theme_value_highlight_color_lxx_dark</color>
+    <color name="auto_correct_color_lxx_dark">@color/theme_value_auto_correct_color_lxx_dark</color>
+    <color name="typed_word_color_lxx_dark">@color/theme_value_typed_word_color_lxx_dark</color>
+    <color name="suggested_word_color_lxx_dark">@color/theme_value_suggested_word_color_lxx_dark</color>
+    <color name="gesture_trail_color_lxx_dark">@color/theme_value_gesture_trail_color_lxx_dark</color>
+    <color name="sliding_key_input_preview_color_lxx_dark">@color/theme_value_sliding_key_input_preview_color_lxx_dark</color>
+    <color name="key_background_lxx_dark">@color/theme_value_key_background_lxx_dark</color>
+    <color name="key_background_pressed_lxx_dark">@color/theme_value_key_background_pressed_lxx_dark</color>
+    <color name="action_key_background_lxx_dark">@color/theme_value_action_key_background_lxx_dark</color>
+    <color name="action_key_background_pressed_lxx_dark">@color/theme_value_action_key_background_pressed_lxx_dark</color>
+    <color name="suggested_word_background_selected_lxx_dark">@color/theme_value_suggested_word_background_selected_lxx_dark</color>
+    <color name="gesture_floating_preview_color_lxx_dark">@color/theme_value_gesture_floating_preview_color_lxx_dark</color>
+    <color name="emoji_tab_page_indicator_background_lxx_dark">@color/theme_value_emoji_tab_page_indicator_background_lxx_dark</color>
+    <color name="keyboard_background_lxx_dark">@color/theme_value_keyboard_background_lxx_dark</color>
+    <color name="keyboard_background_lxx_dark_border">@color/theme_value_keyboard_background_lxx_dark_border</color>
+    <color name="key_background_normal_lxx_dark_border">@color/theme_value_key_background_normal_lxx_dark_border</color>
+    <color name="key_background_pressed_lxx_dark_border">@color/theme_value_key_background_pressed_lxx_dark_border</color>
+    <color name="key_background_functional_lxx_dark_border">@color/theme_value_key_background_functional_lxx_dark_border</color>
+    <color name="key_bottom_bevel_lxx_dark">@color/theme_value_key_bottom_bevel_lxx_dark</color>
+    <color name="emoji_tab_page_indicator_background_lxx_dark_border">@color/theme_value_emoji_tab_page_indicator_background_lxx_dark_border</color>
+    <color name="background_amoled_black">@color/theme_value_background_amoled_black</color>
+    <color name="background_amoled_dark">@color/theme_value_background_amoled_dark</color>
+    <color name="popup_background_material_dark_theme">@color/theme_value_popup_background_material_dark_theme</color>
+    <color name="setup_background">@color/theme_value_setup_background</color>
+    <color name="setup_text_dark">@color/theme_value_setup_text_dark</color>
+    <color name="setup_text_action">@color/theme_value_setup_text_action</color>
+    <color name="setup_step_background">@color/theme_value_setup_step_background</color>
+    <color name="setup_welcome_video_margin_color">@color/theme_value_setup_welcome_video_margin_color</color>
+    <color name="notification_accent_color">@color/theme_value_notification_accent_color</color>
 </resources>

@@ -223,7 +223,7 @@ final class GestureTrailDrawingPoints {
                 r1 = r2;
             }
             if (DEBUG_SHOW_POINTS) {
-                debugDrawPoints(canvas, startIndex, trailSize, paint);
+                debugDrawPoints(canvas, startIndex, trailSize, paint, params.mTrailColor);
             }
         }
 
@@ -253,7 +253,7 @@ final class GestureTrailDrawingPoints {
     }
 
     private void debugDrawPoints(final Canvas canvas, final int startIndex, final int endIndex,
-            final Paint paint) {
+            final Paint paint, final int color) {
         final int[] xCoords = mXCoordinates.getPrimitiveArray();
         final int[] yCoords = mYCoordinates.getPrimitiveArray();
         final int[] pointTypes = mPointTypes.getPrimitiveArray();
@@ -263,11 +263,11 @@ final class GestureTrailDrawingPoints {
         for (int i = startIndex; i < endIndex; i++) {
             final int pointType = pointTypes[i];
             if (pointType == POINT_TYPE_INTERPOLATED) {
-                paint.setColor(Color.RED);
+                paint.setColor(color);
             } else if (pointType == POINT_TYPE_SAMPLED) {
-                paint.setColor(0xFFA000FF);
+                paint.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(color, 170));
             } else {
-                paint.setColor(Color.GREEN);
+                paint.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(color, 85));
             }
             canvas.drawPoint(getXCoordValue(xCoords[i]), yCoords[i], paint);
         }

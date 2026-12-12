@@ -243,12 +243,9 @@ public class KeyboardView extends View {
         }
         mLastThemeId = themeId;
         mLastNightMode = currentNightMode;
-        mCustomColors = null;
-        mIsCustomTheme = false;
-        if (KeyboardTheme.isDynamicTheme(themeId)) {
-            mCustomColors = CustomThemeHelper.getActiveThemeColors(getContext());
-            mIsCustomTheme = (mCustomColors != null);
-        }
+        mCustomColors = CustomThemeHelper.getActiveThemeColors(getContext());
+        // Built-in drawables keep their geometry; their colors are generated from the same palette.
+        mIsCustomTheme = KeyboardTheme.isDynamicTheme(themeId);
     }
 
     /**
@@ -357,11 +354,11 @@ public class KeyboardView extends View {
         // TODO: Confirm if it's really required to draw all keys when hardware acceleration is on.
         if (drawAllKeys || isHardwareAccelerated) {
             if (mIsCustomTheme) {
-                canvas.drawColor(Color.BLACK, PorterDuff.Mode.CLEAR);
+                canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR);
                 canvas.drawColor(mCustomColors.keyboardBackground);
             } else if (!isHardwareAccelerated && background != null) {
                 // Need to draw keyboard background on {@link #mOffscreenBuffer}.
-                canvas.drawColor(Color.BLACK, PorterDuff.Mode.CLEAR);
+                canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR);
                 background.draw(canvas);
             }
             // Draw all keys.
@@ -379,7 +376,7 @@ public class KeyboardView extends View {
                     mClipRect.set(x, y, x + key.getWidth(), y + key.getHeight());
                     canvas.save();
                     canvas.clipRect(mClipRect);
-                    canvas.drawColor(Color.BLACK, PorterDuff.Mode.CLEAR);
+                    canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR);
                     canvas.drawColor(mCustomColors.keyboardBackground);
                     canvas.restore();
                 } else if (background != null) {
@@ -389,7 +386,7 @@ public class KeyboardView extends View {
                     mClipRect.set(x, y, x + key.getWidth(), y + key.getHeight());
                     canvas.save();
                     canvas.clipRect(mClipRect);
-                    canvas.drawColor(Color.BLACK, PorterDuff.Mode.CLEAR);
+                    canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR);
                     background.draw(canvas);
                     canvas.restore();
                 }
@@ -434,7 +431,9 @@ public class KeyboardView extends View {
             boolean isFunctional = (key.getBackgroundType() == Key.BACKGROUND_TYPE_FUNCTIONAL)
                     || (key.getBackgroundType() == Key.BACKGROUND_TYPE_ACTION);
             int bgColor;
-            if (isFunctional) {
+            if (key.getBackgroundType() == Key.BACKGROUND_TYPE_ACTION) {
+                bgColor = key.isPressed() ? mCustomColors.actionKeyBackgroundPressed : mCustomColors.actionKeyBackground;
+            } else if (isFunctional) {
                 bgColor = key.isPressed() ? mCustomColors.functionalKeyBackgroundPressed : mCustomColors.functionalKeyBackground;
             } else {
                 bgColor = key.isPressed() ? mCustomColors.keyBackgroundPressed : mCustomColors.keyBackground;
@@ -625,7 +624,7 @@ public class KeyboardView extends View {
 
         // Draw key icon.
         if (label == null && icon != null) {
-            if (mIsCustomTheme) icon.mutate().setTint(mCustomColors.functionalKeyTextColor);
+            icon.mutate().setTint(mCustomColors.functionalKeyTextColor);
             final int iconWidth;
             if (key.getCode() == Constants.CODE_SPACE && icon instanceof NinePatchDrawable) {
                 iconWidth = (int)(keyWidth * mSpacebarIconWidthRatio);

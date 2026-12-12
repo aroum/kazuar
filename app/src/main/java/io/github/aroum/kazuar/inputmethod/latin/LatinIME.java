@@ -26,7 +26,6 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.Configuration;
 import android.content.res.Resources;
-import android.graphics.Color;
 import android.inputmethodservice.InputMethodService;
 import android.media.AudioManager;
 import android.os.Build;
@@ -2123,11 +2122,15 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     }
 
     private void setNavigationBarVisibility(final boolean visible) {
-        if (Build.VERSION.SDK_INT > Build.VERSION_CODES.M) {
-            // For N and later, IMEs can specify Color.TRANSPARENT to make the navigation bar
-            // transparent.  For other colors the system uses the default color.
-            getWindow().getWindow().setNavigationBarColor(
-                    visible ? Color.BLACK : Color.TRANSPARENT);
+        final io.github.aroum.kazuar.inputmethod.keyboard.internal.CustomThemeHelper.ThemeColors colors =
+                io.github.aroum.kazuar.inputmethod.keyboard.internal.CustomThemeHelper.getActiveThemeColors(this);
+        final Window window = getWindow().getWindow();
+        window.setNavigationBarColor(visible ? colors.keyboardBackground
+                : androidx.core.graphics.ColorUtils.setAlphaComponent(colors.keyboardBackground, 0));
+        if (window.getInsetsController() != null) {
+            window.getInsetsController().setSystemBarsAppearance(colors.isDark ? 0
+                    : android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+                    android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
         }
     }
 }

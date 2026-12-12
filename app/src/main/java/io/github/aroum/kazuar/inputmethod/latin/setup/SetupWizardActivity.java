@@ -459,8 +459,10 @@ public final class SetupWizardActivity extends androidx.appcompat.app.AppCompatA
             mStepView = stepView;
             mBulletView = bulletView;
             final Resources res = stepView.getResources();
-            mActivatedColor = res.getColor(R.color.setup_text_action);
-            mDeactivatedColor = res.getColor(R.color.setup_text_dark);
+            final io.github.aroum.kazuar.inputmethod.keyboard.internal.CustomThemeHelper.ThemeColors palette =
+                    io.github.aroum.kazuar.inputmethod.keyboard.internal.CustomThemeHelper.getActiveThemeColors(stepView.getContext());
+            mActivatedColor = palette.menuAccent;
+            mDeactivatedColor = palette.menuSecondaryText;
 
             final TextView titleView = mStepView.findViewById(R.id.setup_step_title);
             titleView.setText(res.getString(title, applicationName));

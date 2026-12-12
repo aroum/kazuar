@@ -41,7 +41,23 @@ public final class MaterialYouThemeHelper {
         if (!KeyboardTheme.isMaterialYou(themeId)) {
             return null;
         }
-        return isDark(context, themeId) ? getDarkColors(context) : getLightColors(context);
+        boolean dark = isDark(context, themeId);
+        CustomThemeHelper.ThemeColors colors = dark ? getDarkColors(context) : getLightColors(context);
+        colors.isDark = dark;
+        colors.actionKeyBackground = colors.functionalKeyBackground;
+        colors.actionKeyBackgroundPressed = colors.functionalKeyBackgroundPressed;
+        colors.overlayColor = context.getColor(android.R.color.system_neutral1_1000);
+        colors.menuBackground = colors.keyboardBackground;
+        colors.menuSurface = colors.keyBackground;
+        colors.menuText = colors.keyTextColor;
+        colors.menuSecondaryText = colors.keyHintColor;
+        colors.menuAccent = colors.keyDoubleTapHintColor;
+        colors.menuSelection = colors.functionalKeyBackground;
+        colors.menuOutline = colors.keyBorderColor;
+        colors.menuError = colors.keyDoubleTapHintColor;
+        colors.menuPositive = colors.keyDoubleTapHintColor;
+        colors.menuOnAccent = colors.menuBackground;
+        return colors;
     }
 
     public static boolean isDark(final Context context, final int themeId) {

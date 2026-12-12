@@ -42,6 +42,8 @@ jobs:
           ctest --test-dir "$RUNNER_TEMP/native-tests" --output-on-failure --output-junit "$RUNNER_TEMP/native-results.xml"
       - name: Verify generated sources follow input edits
         run: python3 tools/check-generated-sources.py
+      - name: Check single-source theme generation and preserved Gruvbox colors
+        run: python3 -m unittest discover -s tools/tests -p 'test_theme_resources.py' -v
       - name: Test Android 13 and 16 settings, backups and font validation
         run: ./gradlew :app:testDebugUnitTest --stacktrace --console=plain
       - name: Prepare disposable test signing key

@@ -34,7 +34,7 @@ public final class SetupStepIndicatorView extends View {
 
     public SetupStepIndicatorView(final Context context, final AttributeSet attrs) {
         super(context, attrs);
-        mIndicatorPaint.setColor(getResources().getColor(R.color.setup_step_background));
+        mIndicatorPaint.setColor(io.github.aroum.kazuar.inputmethod.keyboard.internal.CustomThemeHelper.getActiveThemeColors(context).menuSurface);
         mIndicatorPaint.setStyle(Paint.Style.FILL);
     }
 
@@ -51,6 +51,7 @@ public final class SetupStepIndicatorView extends View {
     @Override
     protected void onDraw(final Canvas canvas) {
         super.onDraw(canvas);
+        mIndicatorPaint.setColor(io.github.aroum.kazuar.inputmethod.keyboard.internal.CustomThemeHelper.getActiveThemeColors(getContext()).menuSurface);
         final int xPos = (int)(getWidth() * mXRatio);
         final int height = getHeight();
         mIndicatorPath.rewind();
