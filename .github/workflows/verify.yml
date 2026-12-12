@@ -41,7 +41,7 @@ jobs:
           ctest --test-dir "$RUNNER_TEMP/native-tests" --output-on-failure --output-junit "$RUNNER_TEMP/native-results.xml"
       - name: Verify generated sources follow input edits
         run: python3 tools/check-generated-sources.py
-      - name: Test Android 13 and 16 settings and backup regressions
+      - name: Test Android 13 and 16 settings, backups and font validation
         run: ./gradlew :app:testDebugUnitTest --stacktrace --console=plain
       - name: Prepare signing key
         env:
@@ -155,11 +155,11 @@ jobs:
           sdkmanager 'emulator' 'system-images;android-35;google_apis_ps16k;x86_64'
           sudo chmod 666 /dev/kvm
           echo no | avdmanager create avd --force --name kazuar16k --package 'system-images;android-35;google_apis_ps16k;x86_64'
-      - name: Run packaged resource and keyboard smoke tests
+      - name: Start emulator and install signed test APKs
+        id: runtime_setup
         timeout-minutes: 12
         run: |
           "$ANDROID_HOME/emulator/emulator" -avd kazuar16k -memory 4096 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
-          trap 'adb logcat -d > logcat.txt; adb emu kill || true' EXIT
           timeout 240 adb wait-for-device
           for attempt in {1..120}; do
             if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == "1" ]]; then break; fi
@@ -175,14 +175,34 @@ jobs:
           adb shell ime enable io.github.aroum.kazuar.inputmethod.latin/.LatinIME
           adb shell ime set io.github.aroum.kazuar.inputmethod.latin/.LatinIME
           adb shell am wait-for-broadcast-idle
-          adb shell am instrument -w -r io.github.aroum.kazuar.inputmethod.latin.test/androidx.test.runner.AndroidJUnitRunner | tee instrumentation.txt
-          grep -q '^OK (4 tests)' instrumentation.txt
+      - name: Test packaged resources, layouts and settings
+        timeout-minutes: 3
+        run: |
+          adb shell am instrument -w -r \
+            -e class io.github.aroum.kazuar.inputmethod.latin.settings.ShrunkApkSmokeTest \
+            io.github.aroum.kazuar.inputmethod.latin.test/androidx.test.runner.AndroidJUnitRunner | tee instrumentation.txt
+          grep -q '^OK (3 tests)' instrumentation.txt
           ! grep -Eq 'FAILURES|INSTRUMENTATION_FAILED|shortMsg=' instrumentation.txt
+      - name: Test Nerd Font glyphs, import and portable restore
+        if: ${{ !cancelled() && steps.runtime_setup.outcome == 'success' }}
+        timeout-minutes: 3
+        run: |
+          adb shell am instrument -w -r \
+            -e class io.github.aroum.kazuar.inputmethod.latin.settings.CustomFontTest \
+            io.github.aroum.kazuar.inputmethod.latin.test/androidx.test.runner.AndroidJUnitRunner | tee font-instrumentation.txt
+          grep -q '^OK (1 test)' font-instrumentation.txt
+          ! grep -Eq 'FAILURES|INSTRUMENTATION_FAILED|shortMsg=' font-instrumentation.txt
+      - name: Collect runtime logs and stop emulator
+        if: always()
+        run: |
+          adb logcat -d > logcat.txt || true
+          adb emu kill || true
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: shrunk-apk-runtime-${{ github.sha }}
           path: |
             instrumentation.txt
+            font-instrumentation.txt
             emulator.log
             logcat.txt
