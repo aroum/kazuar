@@ -369,7 +369,7 @@ public final class EmojiPalettesView extends LinearLayout
         alphabetKey.setText(label);
         alphabetKey.setTextColor(params.mFunctionalTextColor);
         alphabetKey.setTextSize(TypedValue.COMPLEX_UNIT_PX, params.mLabelSize);
-        alphabetKey.setTypeface(CustomFontStore.resolve(getContext(), params.mTypeface));
+        alphabetKey.setTypeface(CustomFontStore.resolve(alphabetKey.getContext(), params.mTypeface));
     }
 
     public void startEmojiPalettes(final String switchToAlphaLabel,

@@ -44,7 +44,6 @@ import io.github.aroum.kazuar.inputmethod.keyboard.internal.GestureTrailsDrawing
 import io.github.aroum.kazuar.inputmethod.keyboard.internal.KeyDrawParams;
 import io.github.aroum.kazuar.inputmethod.keyboard.internal.KeyPreviewChoreographer;
 import io.github.aroum.kazuar.inputmethod.keyboard.internal.KeyPreviewDrawParams;
-import io.github.aroum.kazuar.inputmethod.keyboard.internal.KeyPreviewView;
 import io.github.aroum.kazuar.inputmethod.keyboard.internal.MoreKeySpec;
 import io.github.aroum.kazuar.inputmethod.keyboard.internal.NonDistinctMultitouchHelper;
 import io.github.aroum.kazuar.inputmethod.keyboard.internal.SlidingKeyInputDrawingPreview;
@@ -763,9 +762,6 @@ public final class MainKeyboardView extends KeyboardView implements
     public void startDisplayLanguageOnSpacebar(final boolean subtypeChanged,
             final int languageOnSpacebarFormatType,
             final boolean hasMultipleEnabledIMEsOrSubtypes) {
-        if (subtypeChanged) {
-            KeyPreviewView.clearTextCache();
-        }
         mLanguageOnSpacebarFormatType = languageOnSpacebarFormatType;
         mHasMultipleEnabledIMEsOrSubtypes = hasMultipleEnabledIMEsOrSubtypes;
         final ObjectAnimator animator = mLanguageOnSpacebarFadeoutAnimator;
