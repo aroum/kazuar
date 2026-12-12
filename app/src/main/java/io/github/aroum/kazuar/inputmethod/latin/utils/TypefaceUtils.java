@@ -19,7 +19,7 @@ package io.github.aroum.kazuar.inputmethod.latin.utils;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.Typeface;
-import android.util.SparseArray;
+import android.util.LruCache;
 
 public final class TypefaceUtils {
     private static final char[] KEY_LABEL_REFERENCE_CHAR = { 'M' };
@@ -29,13 +29,13 @@ public final class TypefaceUtils {
         // This utility class is not publicly instantiable.
     }
 
-    // This sparse array caches key label text height in pixel indexed by key label text size.
-    private static final SparseArray<Float> sTextHeightCache = new SparseArray<>();
+    // Bound cached metrics and distinguish custom typefaces and paint geometry.
+    private static final LruCache<GeometryKey, Float> sTextHeightCache = new LruCache<>(128);
     // Working variable for the following method.
     private static final Rect sTextHeightBounds = new Rect();
 
     private static float getCharHeight(final char[] referenceChar, final Paint paint) {
-        final int key = getCharGeometryCacheKey(referenceChar[0], paint);
+        final GeometryKey key = getCharGeometryCacheKey(referenceChar[0], paint);
         synchronized (sTextHeightCache) {
             final Float cachedValue = sTextHeightCache.get(key);
             if (cachedValue != null) {
@@ -49,13 +49,13 @@ public final class TypefaceUtils {
         }
     }
 
-    // This sparse array caches key label text width in pixel indexed by key label text size.
-    private static final SparseArray<Float> sTextWidthCache = new SparseArray<>();
+    // Widths use the same typeface-aware geometry key as heights.
+    private static final LruCache<GeometryKey, Float> sTextWidthCache = new LruCache<>(128);
     // Working variable for the following method.
     private static final Rect sTextWidthBounds = new Rect();
 
     private static float getCharWidth(final char[] referenceChar, final Paint paint) {
-        final int key = getCharGeometryCacheKey(referenceChar[0], paint);
+        final GeometryKey key = getCharGeometryCacheKey(referenceChar[0], paint);
         synchronized (sTextWidthCache) {
             final Float cachedValue = sTextWidthCache.get(key);
             if (cachedValue != null) {
@@ -69,19 +69,11 @@ public final class TypefaceUtils {
         }
     }
 
-    private static int getCharGeometryCacheKey(final char referenceChar, final Paint paint) {
-        final int labelSize = (int)paint.getTextSize();
-        final Typeface face = paint.getTypeface();
-        final int codePointOffset = referenceChar << 15;
-        if (face == Typeface.DEFAULT) {
-            return codePointOffset + labelSize;
-        } else if (face == Typeface.DEFAULT_BOLD) {
-            return codePointOffset + labelSize + 0x1000;
-        } else if (face == Typeface.MONOSPACE) {
-            return codePointOffset + labelSize + 0x2000;
-        } else {
-            return codePointOffset + labelSize;
-        }
+    private record GeometryKey(char reference, float size, float scale, float skew, Typeface typeface) {}
+
+    private static GeometryKey getCharGeometryCacheKey(final char referenceChar, final Paint paint) {
+        return new GeometryKey(referenceChar, paint.getTextSize(), paint.getTextScaleX(),
+                paint.getTextSkewX(), paint.getTypeface());
     }
 
     public static float getReferenceCharHeight(final Paint paint) {

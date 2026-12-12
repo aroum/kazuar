@@ -1,5 +1,6 @@
 package io.github.aroum.kazuar.inputmethod.keyboard.clipboard
 
+import io.github.aroum.kazuar.inputmethod.latin.settings.CustomFontStore
 import android.content.Context
 import android.util.AttributeSet
 import android.util.TypedValue
@@ -104,7 +105,7 @@ class ClipboardHistoryView @JvmOverloads constructor(
     private fun setupAlphabetKey(key: TextView?, label: String, params: KeyDrawParams) {
         key?.apply {
             text = "\u2328"
-            typeface = params.mTypeface
+            typeface = CustomFontStore.resolve(context, params.mTypeface)
             setTextColor(params.mFunctionalTextColor)
             setTextSize(TypedValue.COMPLEX_UNIT_PX, params.mLabelSize.toFloat())
         }
@@ -113,7 +114,7 @@ class ClipboardHistoryView @JvmOverloads constructor(
     private fun setupClipKey(params: KeyDrawParams) {
         clipboardAdapter.apply {
             itemBackgroundId = keyBackgroundId
-            itemTypeFace = params.mTypeface
+            itemTypeFace = CustomFontStore.resolve(context, params.mTypeface)
             itemTextColor = params.mTextColor
             itemTextSize = params.mLabelSize.toFloat()
         }
@@ -122,7 +123,7 @@ class ClipboardHistoryView @JvmOverloads constructor(
     private fun setupClearKey(params: KeyDrawParams) {
         clearKey.apply {
             text = "\u2A09"
-            typeface = params.mTypeface
+            typeface = CustomFontStore.resolve(context, params.mTypeface)
             setTextColor(params.mFunctionalTextColor)
             setTextSize(TypedValue.COMPLEX_UNIT_PX, params.mLabelSize.toFloat())
         }
@@ -162,7 +163,7 @@ class ClipboardHistoryView @JvmOverloads constructor(
         }
 
         placeholderView.apply {
-            typeface = params.mTypeface
+            typeface = CustomFontStore.resolve(context, params.mTypeface)
             setTextColor(params.mTextColor)
             setTextSize(TypedValue.COMPLEX_UNIT_PX, params.mLabelSize.toFloat() * 2)
         }

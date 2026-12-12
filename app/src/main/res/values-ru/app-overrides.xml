@@ -13,4 +13,14 @@
     <string name="settings_category_key_animations">Анимации клавиш</string>
     <string name="build_version_title">Версия</string>
     <string name="build_commit_title">Коммит</string>
+    <string name="font_category">Шрифт</string>
+    <string name="font_choice">Выбранный шрифт</string>
+    <string name="font_import">Импортировать шрифт</string>
+    <string name="font_import_summary">TTF / OTF, включая Nerd Fonts. До 6 МиБ на файл и 8 МиБ суммарно. Шрифты включаются в резервную копию настроек.</string>
+    <string name="font_remove">Удалить импортированный шрифт</string>
+    <string name="font_system">Системный</string>
+    <string name="font_monospace">Моноширинный</string>
+    <string name="font_preview">Образец шрифта</string>
+    <string name="font_imported">Шрифт импортирован</string>
+    <string name="font_import_failed">Не удалось импортировать шрифт: %1$s</string>
 </resources>

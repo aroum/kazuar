@@ -20,6 +20,28 @@ import androidx.preference.PreferenceFragmentCompat;
 public class CompatPreferenceFragment extends PreferenceFragmentCompat {
     private static final String DIALOG_TAG = "kazuar.preference.dialog";
 
+    private Runnable stopFontStyling;
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener fontListener =
+            (prefs, key) -> {
+                if ((CustomFontStore.PREF_FONT.equals(key) || CustomFontStore.PREF_FONTS.equals(key))
+                        && isAdded()) {
+                    FontViewStyler.apply(requireActivity().getWindow().getDecorView());
+                }
+            };
+
+    @Override public void onStart() {
+        super.onStart();
+        getPreferenceManager().getSharedPreferences().registerOnSharedPreferenceChangeListener(fontListener);
+        stopFontStyling = FontViewStyler.watch(requireActivity().getWindow().getDecorView());
+    }
+
+    @Override public void onStop() {
+        if (stopFontStyling != null) stopFontStyling.run();
+        stopFontStyling = null;
+        getPreferenceManager().getSharedPreferences().unregisterOnSharedPreferenceChangeListener(fontListener);
+        super.onStop();
+    }
+
     @Override
     public void onCreatePreferences(Bundle state, String rootKey) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -58,14 +80,44 @@ public class CompatPreferenceFragment extends PreferenceFragmentCompat {
     // Public no-argument constructors let FragmentManager restore the themed dialogs.
     @androidx.annotation.Keep
     public static class ThemedListDialog extends ListPreferenceDialogFragmentCompat {
+        private Runnable stopFontStyling;
+        @Override public void onStart() {
+            super.onStart();
+            stopFontStyling = FontViewStyler.watch(requireDialog().getWindow().getDecorView());
+        }
+        @Override public void onStop() {
+            if (stopFontStyling != null) stopFontStyling.run();
+            stopFontStyling = null;
+            super.onStop();
+        }
         @Override public Context getContext() { return dialogContext(super.getContext()); }
     }
     @androidx.annotation.Keep
     public static class ThemedMultiSelectDialog extends MultiSelectListPreferenceDialogFragmentCompat {
+        private Runnable stopFontStyling;
+        @Override public void onStart() {
+            super.onStart();
+            stopFontStyling = FontViewStyler.watch(requireDialog().getWindow().getDecorView());
+        }
+        @Override public void onStop() {
+            if (stopFontStyling != null) stopFontStyling.run();
+            stopFontStyling = null;
+            super.onStop();
+        }
         @Override public Context getContext() { return dialogContext(super.getContext()); }
     }
     @androidx.annotation.Keep
     public static class ThemedEditTextDialog extends EditTextPreferenceDialogFragmentCompat {
+        private Runnable stopFontStyling;
+        @Override public void onStart() {
+            super.onStart();
+            stopFontStyling = FontViewStyler.watch(requireDialog().getWindow().getDecorView());
+        }
+        @Override public void onStop() {
+            if (stopFontStyling != null) stopFontStyling.run();
+            stopFontStyling = null;
+            super.onStop();
+        }
         @Override public Context getContext() { return dialogContext(super.getContext()); }
     }
 }

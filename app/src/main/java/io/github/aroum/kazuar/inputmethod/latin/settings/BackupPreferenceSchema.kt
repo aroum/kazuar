@@ -5,6 +5,8 @@ package io.github.aroum.kazuar.inputmethod.latin.settings
 internal object BackupPreferenceSchema {
     private val types = mapOf(
         "auto_cap" to "boolean",
+        "pref_font" to "string",
+        "pref_imported_fonts" to "string",
         "custom_input_styles" to "string",
         "debug_mode" to "boolean",
         "emoji_recent_keys" to "string",

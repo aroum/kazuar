@@ -36,6 +36,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import io.github.aroum.kazuar.inputmethod.latin.settings.CustomFontStore;
 import io.github.aroum.kazuar.inputmethod.compat.TabHostCompat;
 import io.github.aroum.kazuar.inputmethod.keyboard.Key;
 import io.github.aroum.kazuar.inputmethod.keyboard.KeyboardActionListener;
@@ -368,7 +369,7 @@ public final class EmojiPalettesView extends LinearLayout
         alphabetKey.setText(label);
         alphabetKey.setTextColor(params.mFunctionalTextColor);
         alphabetKey.setTextSize(TypedValue.COMPLEX_UNIT_PX, params.mLabelSize);
-        alphabetKey.setTypeface(params.mTypeface);
+        alphabetKey.setTypeface(CustomFontStore.resolve(getContext(), params.mTypeface));
     }
 
     public void startEmojiPalettes(final String switchToAlphaLabel,

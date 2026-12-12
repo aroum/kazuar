@@ -34,6 +34,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 
+import io.github.aroum.kazuar.inputmethod.latin.settings.CustomFontStore;
 import io.github.aroum.kazuar.inputmethod.accessibility.AccessibilityUtils;
 import io.github.aroum.kazuar.inputmethod.accessibility.MainKeyboardAccessibilityDelegate;
 import io.github.aroum.kazuar.inputmethod.annotations.ExternallyReferenced;
@@ -850,7 +851,7 @@ public final class MainKeyboardView extends KeyboardView implements
         final int width = key.getWidth();
         final int height = key.getHeight();
         paint.setTextAlign(Align.CENTER);
-        paint.setTypeface(Typeface.DEFAULT);
+        paint.setTypeface(CustomFontStore.resolve(getContext(), Typeface.DEFAULT));
         paint.setTextSize(mLanguageOnSpacebarTextSize);
         final String language = layoutLanguageOnSpacebar(paint, keyboard.mId.mSubtype, width);
         // Draw language text with shadow

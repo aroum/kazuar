@@ -176,7 +176,7 @@ jobs:
           adb shell ime set io.github.aroum.kazuar.inputmethod.latin/.LatinIME
           adb shell am wait-for-broadcast-idle
           adb shell am instrument -w -r io.github.aroum.kazuar.inputmethod.latin.test/androidx.test.runner.AndroidJUnitRunner | tee instrumentation.txt
-          grep -q '^OK (3 tests)' instrumentation.txt
+          grep -q '^OK (4 tests)' instrumentation.txt
           ! grep -Eq 'FAILURES|INSTRUMENTATION_FAILED|shortMsg=' instrumentation.txt
       - uses: actions/upload-artifact@v7
         if: always()

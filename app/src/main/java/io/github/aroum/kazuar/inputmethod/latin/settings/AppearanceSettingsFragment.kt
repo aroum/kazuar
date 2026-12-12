@@ -40,6 +40,7 @@ class AppearanceSettingsFragment : SubScreenFragment(), Preference.OnPreferenceC
 
 
     private val REQ_LOAD_CUSTOM_FILE = 2001
+    private val REQ_IMPORT_FONT = 2002
 
     override fun onCreate(icicle: Bundle?) {
         super.onCreate(icicle)
@@ -51,6 +52,7 @@ class AppearanceSettingsFragment : SubScreenFragment(), Preference.OnPreferenceC
             removePreference(Settings.PREF_THEME_DAY_NIGHT)
         }
         setupTheme()
+        setupFonts()
         setupLayoutsAndIcon()
         KeyPreviewSettings.setup(this)
 
@@ -67,6 +69,7 @@ class AppearanceSettingsFragment : SubScreenFragment(), Preference.OnPreferenceC
     override fun onResume() {
         super.onResume()
         updateThemePreferencesState()
+        refreshFonts()
     }
 
     override fun onPreferenceChange(preference: Preference, value: Any?): Boolean {
@@ -203,6 +206,43 @@ class AppearanceSettingsFragment : SubScreenFragment(), Preference.OnPreferenceC
         })
     }
 
+    private fun setupFonts() {
+        findPreference<ListPreference>(CustomFontStore.PREF_FONT)?.onPreferenceChangeListener =
+            Preference.OnPreferenceChangeListener { _, value ->
+                sharedPreferences.edit().putString(CustomFontStore.PREF_FONT, value as String).apply()
+                refreshFonts()
+                true
+            }
+        findPreference<Preference>("pref_import_font")?.setOnPreferenceClickListener {
+            startActivityForResult(android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                type = "*/*"
+            }, REQ_IMPORT_FONT)
+            true
+        }
+        findPreference<Preference>("pref_remove_font")?.setOnPreferenceClickListener {
+            val fonts = CustomFontStore.entries(sharedPreferences)
+            android.app.AlertDialog.Builder(requireContext()).setTitle(R.string.font_remove)
+                .setItems(fonts.map { it.name }.toTypedArray()) { _, index ->
+                    CustomFontStore.remove(sharedPreferences, fonts[index].id)
+                    refreshFonts()
+                }.setNegativeButton(android.R.string.cancel, null).show()
+            true
+        }
+        refreshFonts()
+    }
+
+    private fun refreshFonts() {
+        val fonts = CustomFontStore.entries(sharedPreferences)
+        findPreference<ListPreference>(CustomFontStore.PREF_FONT)?.apply {
+            entries = (listOf(getString(R.string.font_system), getString(R.string.font_monospace)) + fonts.map { it.name }).toTypedArray()
+            entryValues = (listOf(CustomFontStore.SYSTEM, CustomFontStore.MONOSPACE) + fonts.map { it.id }).toTypedArray()
+            value = sharedPreferences.getString(CustomFontStore.PREF_FONT, CustomFontStore.SYSTEM)
+            summary = entry
+        }
+        findPreference<Preference>("pref_remove_font")?.isEnabled = fonts.isNotEmpty()
+    }
+
     private fun setupLayoutsAndIcon() {
         val iconStylePref = findPreference<Preference>("pref_icon_style") as? ListPreference
         iconStylePref?.apply {
@@ -236,7 +276,26 @@ class AppearanceSettingsFragment : SubScreenFragment(), Preference.OnPreferenceC
         val uri = data.data ?: return
         val context = activity ?: return
 
-        if (requestCode == REQ_LOAD_CUSTOM_FILE) {
+        if (requestCode == REQ_IMPORT_FONT) {
+            val app = context.applicationContext
+            val prefs = sharedPreferences
+            CustomLayoutStore.execute {
+                val failure = runCatching {
+                    val name = app.contentResolver.query(uri,
+                        arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                        if (it.moveToFirst()) it.getString(0) else null
+                    } ?: "Imported font"
+                    app.contentResolver.openInputStream(uri)?.use {
+                        CustomFontStore.importFont(app, prefs, it, name)
+                    } ?: error("Cannot open font")
+                }.exceptionOrNull()
+                CustomLayoutStore.post {
+                    android.widget.Toast.makeText(app, if (failure == null) app.getString(R.string.font_imported)
+                        else app.getString(R.string.font_import_failed, failure.message), android.widget.Toast.LENGTH_LONG).show()
+                    if (isAdded) refreshFonts()
+                }
+            }
+        } else if (requestCode == REQ_LOAD_CUSTOM_FILE) {
             try {
                 handleLoadedFile(context, uri)
             } catch (e: Exception) {

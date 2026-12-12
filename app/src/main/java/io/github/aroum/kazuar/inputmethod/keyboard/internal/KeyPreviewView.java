@@ -26,10 +26,9 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.widget.TextView;
 
+import io.github.aroum.kazuar.inputmethod.latin.settings.CustomFontStore;
 import io.github.aroum.kazuar.inputmethod.keyboard.Key;
 import io.github.aroum.kazuar.inputmethod.latin.R;
-
-import java.util.HashSet;
 
 /**
  * The pop up key preview view.
@@ -40,7 +39,6 @@ public class KeyPreviewView extends TextView {
     public static final int POSITION_RIGHT = 2;
 
     private final Rect mBackgroundPadding = new Rect();
-    private static final HashSet<String> sNoScaleXTextSet = new HashSet<>();
 
     public KeyPreviewView(final Context context, final AttributeSet attrs) {
         this(context, attrs, 0);
@@ -64,7 +62,7 @@ public class KeyPreviewView extends TextView {
         setCompoundDrawables(null, null, null, null);
         setTextColor(drawParams.mPreviewTextColor);
         setTextSize(TypedValue.COMPLEX_UNIT_PX, key.selectPreviewTextSize(drawParams));
-        setTypeface(key.selectPreviewTypeface(drawParams));
+        setTypeface(CustomFontStore.resolve(getContext(), key.selectPreviewTypeface(drawParams)));
         // TODO Should take care of temporaryShiftLabel here.
         setTextAndScaleX(key.getPreviewLabel());
     }
@@ -72,9 +70,6 @@ public class KeyPreviewView extends TextView {
     private void setTextAndScaleX(final String text) {
         setTextScaleX(1.0f);
         setText(text);
-        if (sNoScaleXTextSet.contains(text)) {
-            return;
-        }
         // TODO: Override {@link #setBackground(Drawable)} that is supported from API 16 and
         // calculate maximum text width.
         final Drawable background = getBackground();
@@ -86,7 +81,6 @@ public class KeyPreviewView extends TextView {
                 - mBackgroundPadding.right;
         final float width = getTextWidth(text, getPaint());
         if (width <= maxWidth) {
-            sNoScaleXTextSet.add(text);
             return;
         }
         setTextScaleX(maxWidth / width);

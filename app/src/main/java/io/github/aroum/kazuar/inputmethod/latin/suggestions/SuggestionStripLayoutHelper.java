@@ -43,6 +43,7 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import io.github.aroum.kazuar.inputmethod.latin.settings.CustomFontStore;
 import io.github.aroum.kazuar.inputmethod.accessibility.AccessibilityUtils;
 import io.github.aroum.kazuar.inputmethod.annotations.UsedForTesting;
 import io.github.aroum.kazuar.inputmethod.latin.PunctuationSuggestions;
@@ -349,6 +350,9 @@ final class SuggestionStripLayoutHelper {
             final SuggestedWords suggestedWords,
             final ViewGroup stripView,
             final ViewGroup placerView) {
+        for (TextView view : mWordViews) {
+            view.setTypeface(CustomFontStore.resolve(context, Typeface.DEFAULT));
+        }
         if (suggestedWords.isPunctuationSuggestions()) {
             return layoutPunctuationsAndReturnStartIndexOfMoreSuggestions(
                     (PunctuationSuggestions)suggestedWords, stripView);
@@ -620,7 +624,8 @@ final class SuggestionStripLayoutHelper {
         final int count;
         final Typeface savedTypeface = paint.getTypeface();
         try {
-            paint.setTypeface(getTextTypeface(text));
+            paint.setTypeface(hasStyleSpan(text, BOLD_SPAN)
+                    ? Typeface.create(savedTypeface, Typeface.BOLD) : savedTypeface);
             count = paint.getTextWidths(text, 0, length, widths);
         } finally {
             paint.setTypeface(savedTypeface);
@@ -630,9 +635,5 @@ final class SuggestionStripLayoutHelper {
             width += Math.round(widths[i] + 0.5f);
         }
         return width;
-    }
-
-    private static Typeface getTextTypeface(@Nullable final CharSequence text) {
-        return hasStyleSpan(text, BOLD_SPAN) ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT;
     }
 }

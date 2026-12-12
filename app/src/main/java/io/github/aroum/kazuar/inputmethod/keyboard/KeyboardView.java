@@ -34,6 +34,7 @@ import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.view.View;
 import android.content.SharedPreferences;
+import io.github.aroum.kazuar.inputmethod.latin.settings.CustomFontStore;
 import io.github.aroum.kazuar.inputmethod.keyboard.internal.CustomThemeHelper;
 import io.github.aroum.kazuar.inputmethod.keyboard.internal.KeyDrawParams;
 import io.github.aroum.kazuar.inputmethod.keyboard.internal.KeyVisualAttributes;
@@ -491,7 +492,7 @@ public class KeyboardView extends View {
         float labelBaseline = centerY;
         final String label = key.getLabel();
         if (label != null) {
-            paint.setTypeface(key.selectTypeface(params));
+            paint.setTypeface(CustomFontStore.resolve(getContext(), key.selectTypeface(params)));
             paint.setTextSize(key.selectTextSize(params));
             final float labelCharHeight = TypefaceUtils.getReferenceCharHeight(paint);
             final float labelCharWidth = TypefaceUtils.getReferenceCharWidth(paint);
@@ -564,7 +565,7 @@ public class KeyboardView extends View {
                 } else {
                     paint.setColor(key.selectHintTextColor(params));
                 }
-                paint.setTypeface(Typeface.DEFAULT_BOLD);
+                paint.setTypeface(CustomFontStore.resolve(getContext(), Typeface.DEFAULT_BOLD));
                 blendAlpha(paint, params.mAnimAlpha);
                 final float labelCharHeight = TypefaceUtils.getReferenceCharHeight(paint);
                 final float hintDigitWidth = TypefaceUtils.getReferenceDigitWidth(paint);
@@ -586,8 +587,7 @@ public class KeyboardView extends View {
             } else {
                 paint.setColor(key.selectHintTextColor(params));
             }
-            // TODO: Should add a way to specify type face for hint letters
-            paint.setTypeface(Typeface.DEFAULT_BOLD);
+            paint.setTypeface(CustomFontStore.resolve(getContext(), Typeface.DEFAULT_BOLD));
             blendAlpha(paint, params.mAnimAlpha);
             final float labelCharHeight = TypefaceUtils.getReferenceCharHeight(paint);
             final float labelCharWidth = TypefaceUtils.getReferenceCharWidth(paint);
@@ -655,7 +655,7 @@ public class KeyboardView extends View {
         final int keyWidth = key.getDrawWidth();
         final int keyHeight = key.getHeight();
 
-        paint.setTypeface(params.mTypeface);
+        paint.setTypeface(CustomFontStore.resolve(getContext(), params.mTypeface));
         paint.setTextSize(params.mHintLetterSize);
         if (mIsCustomTheme) {
             paint.setColor(mCustomColors.keyHintColor);
@@ -681,11 +681,11 @@ public class KeyboardView extends View {
         final Paint paint = new Paint();
         paint.setAntiAlias(true);
         if (key == null) {
-            paint.setTypeface(mKeyDrawParams.mTypeface);
+            paint.setTypeface(CustomFontStore.resolve(getContext(), mKeyDrawParams.mTypeface));
             paint.setTextSize(mKeyDrawParams.mLabelSize);
         } else {
             paint.setColor(key.selectTextColor(mKeyDrawParams));
-            paint.setTypeface(key.selectTypeface(mKeyDrawParams));
+            paint.setTypeface(CustomFontStore.resolve(getContext(), key.selectTypeface(mKeyDrawParams)));
             paint.setTextSize(key.selectTextSize(mKeyDrawParams));
         }
         return paint;

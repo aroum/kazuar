@@ -20,6 +20,15 @@
     android:key="screen_appearance"
     android:title="@string/settings_screen_appearance">
 
+    <androidx.preference.PreferenceCategory android:title="@string/font_category">
+        <androidx.preference.ListPreference android:key="pref_font" android:title="@string/font_choice"
+            android:defaultValue="system" />
+        <androidx.preference.Preference android:key="pref_import_font" android:title="@string/font_import"
+            android:summary="@string/font_import_summary" />
+        <androidx.preference.Preference android:key="pref_remove_font" android:title="@string/font_remove" />
+        <androidx.preference.Preference android:key="pref_font_preview" android:title="@string/font_preview"
+            android:summary="Aa Бб 0123 · &#xf013; &#xf120; &#xf07b; &#xf0001;" android:selectable="false" />
+    </androidx.preference.PreferenceCategory>
     <androidx.preference.PreferenceCategory
         android:title="@string/settings_screen_theme">
 

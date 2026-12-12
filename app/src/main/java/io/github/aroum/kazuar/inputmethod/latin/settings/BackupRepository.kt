@@ -57,7 +57,11 @@ internal object BackupRepository {
     private fun export(context: Context, prefs: SharedPreferences, uri: Uri, operation: Int) {
         val entries = linkedMapOf<String, ByteArray>()
         if (operation == 1001 || operation == 1007) {
-            entries["settings.json"] = BackupSettingsCodec.encode(CustomLayoutStore.exportSettings(context, prefs.all)).toString(4).toByteArray(Charsets.UTF_8)
+            entries["settings.json"] = prefs.all.let { values ->
+                BackupSettingsCodec.encode(CustomLayoutStore.exportSettings(context, values))
+                    .put("fonts", CustomFontStore.exportFonts(context, values))
+                    .toString(4).toByteArray(Charsets.UTF_8)
+            }
         }
         if (operation == 1003 || operation == 1007) {
             entries["dictionary.json"] = exportDictionary(context).toString(4).toByteArray(Charsets.UTF_8)
@@ -102,7 +106,8 @@ internal object BackupRepository {
         if (operation == 1008) require(entries.keys.containsAll(
                 listOf("settings.json", "dictionary.json", "history.json"))) { "Incomplete full backup" }
         // All JSON and native write inputs are validated before touching live state.
-        val settingsValues = entries["settings.json"]?.let { BackupSettingsCodec.decode(jsonObject(it)) }
+        val settingsJson = entries["settings.json"]?.let { jsonObject(it) }
+        val settingsValues = settingsJson?.let { BackupSettingsCodec.decode(it) }
         val dictionary = entries["dictionary.json"]?.let { validateDictionary(jsonArray(it)) }
         val history = entries["history.json"]?.let { HistoryBackup.validate(jsonObject(it)) }
         val transaction = File.createTempFile("restore-", "", context.filesDir).also {
@@ -111,7 +116,14 @@ internal object BackupRepository {
         }
         var preparedSettings: Map<String, Any>? = null
         try {
-            val settings = settingsValues?.let { CustomLayoutStore.prepareSettings(context, it) }
+            val settings = settingsValues?.let {
+                val fonts = CustomFontStore.prepareSettings(context, it, settingsJson?.optJSONArray("fonts"))
+                try { CustomLayoutStore.prepareSettings(context, fonts) }
+                catch (failure: Exception) {
+                    CustomFontStore.releasePrepared(fonts)
+                    throw failure
+                }
+            }
             preparedSettings = settings
             val staged = File(transaction, "new")
             if (history != null) HistoryBackup.build(history, staged)
@@ -170,7 +182,10 @@ internal object BackupRepository {
                 }
             }
         } finally {
-            preparedSettings?.let { CustomLayoutStore.releasePrepared(it) }
+            preparedSettings?.let {
+                CustomLayoutStore.releasePrepared(it)
+                CustomFontStore.releasePrepared(it)
+            }
             if (!File(transaction, "retain").exists()) transaction.deleteRecursively()
             BackupRestoreJournal.unregister(transaction)
         }
