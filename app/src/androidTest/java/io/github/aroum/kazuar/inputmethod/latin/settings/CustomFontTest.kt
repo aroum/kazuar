@@ -14,6 +14,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.io.FileInputStream
 
 @RunWith(AndroidJUnit4::class)
 class CustomFontTest {
@@ -22,7 +23,7 @@ class CustomFontTest {
         val context = instrumentation.targetContext
         val prefs = DeviceProtectedUtils.getSharedPreferences(context)
         val original = prefs.all
-        val bytes = instrumentation.context.assets.open("pua-test.ttf").use { it.readBytes() }
+        val bytes = instrumentation.context.assets.open("pua-test.ttf").use { it.readAllBytes() }
         var prepared: Map<String, Any>? = null
         try {
             CustomFontStore.importFont(context, prefs, ByteArrayInputStream(bytes), "PUA test.ttf")
@@ -46,8 +47,10 @@ class CustomFontTest {
             prepared = CustomFontStore.prepareSettings(context, BackupSettingsCodec.decode(incoming), incoming.getJSONArray("fonts"))
             BackupRepository.writePreferences(prefs, prepared)
             assertEquals(selected, prefs.getString(CustomFontStore.PREF_FONT, null))
-            assertEquals(bytes.toList(), File(context.createDeviceProtectedStorageContext().filesDir,
-                "custom-fonts/$selected").readBytes().toList())
+            FileInputStream(File(context.createDeviceProtectedStorageContext().filesDir,
+                "custom-fonts/$selected")).use { restored ->
+                assertArrayEquals(bytes, restored.readAllBytes())
+            }
             instrumentation.runOnMainSync {
                 val view = TextView(context)
                 val default = view.typeface
@@ -60,7 +63,9 @@ class CustomFontTest {
             CustomFontStore.importFont(context, prefs, ByteArrayInputStream(bytes), "PUA test.ttf")
             val before = prefs.all
             try {
-                CustomFontStore.importFont(context, prefs, ByteArrayInputStream(byteArrayOf(0, 1, 0, 0) + ByteArray(40)), "broken.ttf")
+                val corrupt = ByteArray(44)
+                corrupt[1] = 1
+                CustomFontStore.importFont(context, prefs, ByteArrayInputStream(corrupt), "broken.ttf")
                 fail("Corrupt TTF was accepted")
             } catch (_: Exception) { }
             assertEquals(before, prefs.all)
