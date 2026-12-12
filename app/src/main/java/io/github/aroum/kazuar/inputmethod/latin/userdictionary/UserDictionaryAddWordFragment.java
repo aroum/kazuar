@@ -16,6 +16,8 @@
 
 package io.github.aroum.kazuar.inputmethod.latin.userdictionary;
 
+import static io.github.aroum.kazuar.inputmethod.latin.settings.PreferenceHostActivity.getSettingsActionBar;
+
 import androidx.fragment.app.Fragment;
 import android.os.Bundle;
 import io.github.aroum.kazuar.inputmethod.latin.settings.PreferenceHostActivity;
@@ -60,10 +62,10 @@ public class UserDictionaryAddWordFragment extends Fragment
     public void onActivityCreated(final Bundle savedInstanceState) {
         super.onActivityCreated(savedInstanceState);
         setHasOptionsMenu(true);
-        if (getActivity() != null && getActivity().getActionBar() != null) {
-            getActivity().getActionBar().setTitle(R.string.edit_personal_dictionary);
-            getActivity().getActionBar().setDisplayHomeAsUpEnabled(true);
-            getActivity().getActionBar().setHomeButtonEnabled(true);
+        if (getActivity() != null && getSettingsActionBar(getActivity()) != null) {
+            getSettingsActionBar(getActivity()).setTitle(R.string.edit_personal_dictionary);
+            getSettingsActionBar(getActivity()).setDisplayHomeAsUpEnabled(true);
+            getSettingsActionBar(getActivity()).setHomeButtonEnabled(true);
         }
         // Keep the instance so that we remember mContents when configuration changes (eg rotation)
         setRetainInstance(true);
@@ -87,7 +89,7 @@ public class UserDictionaryAddWordFragment extends Fragment
             mContents = new UserDictionaryAddWordContents(mRootView,
                     mContents /* oldInstanceToBeEdited */);
         }
-        getActivity().getActionBar().setSubtitle(UserDictionarySettingsUtils.getLocaleDisplayName(
+        getSettingsActionBar(getActivity()).setSubtitle(UserDictionarySettingsUtils.getLocaleDisplayName(
                 getActivity(), mContents.getCurrentUserDictionaryLocale()));
         return mRootView;
     }

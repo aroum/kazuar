@@ -1,6 +1,7 @@
 package io.github.aroum.kazuar.inputmethod.latin.settings;
 
-import android.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import androidx.appcompat.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
@@ -18,7 +19,7 @@ import android.widget.AdapterView;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ListView;
-import android.widget.Switch;
+import com.google.android.material.materialswitch.MaterialSwitch;
 import android.widget.Toast;
 
 import io.github.aroum.kazuar.inputmethod.keyboard.KeyboardLayoutSet;
@@ -88,14 +89,14 @@ public final class DoubleTapSettingsFragment extends SubScreenFragment {
                 }
             });
 
-            final Switch switchWidget = view.findViewById(R.id.double_tap_rule_switch);
+            final MaterialSwitch switchWidget = view.findViewById(R.id.double_tap_rule_switch);
             if (switchWidget != null) {
                 switchWidget.setOnCheckedChangeListener(null);
                 switchWidget.setChecked(mRule.enabled);
                 switchWidget.setOnClickListener(new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
-                        final boolean isChecked = ((Switch) v).isChecked();
+                        final boolean isChecked = ((MaterialSwitch) v).isChecked();
                         mRule = new DoubleTapRule(mRule.key, mRule.replacement, isChecked);
                         if (mListener != null) {
                             mListener.onRuleToggle(mIndex, isChecked);
@@ -227,7 +228,7 @@ public final class DoubleTapSettingsFragment extends SubScreenFragment {
         final Context context = getActivity();
         if (context == null) return;
 
-        final AlertDialog.Builder builder = new AlertDialog.Builder(context);
+        final AlertDialog.Builder builder = new MaterialAlertDialogBuilder(context);
         builder.setTitle(index == -1 
             ? R.string.pref_double_tap_rule_add_dialog_title
             : R.string.pref_double_tap_rule_edit_dialog_title);
@@ -307,7 +308,7 @@ public final class DoubleTapSettingsFragment extends SubScreenFragment {
     private void showResetConfirmDialog() {
         final Context context = getActivity();
         if (context == null) return;
-        new AlertDialog.Builder(context)
+        new MaterialAlertDialogBuilder(context)
                 .setTitle(R.string.pref_reset_to_default)
                 .setMessage(R.string.pref_reset_to_default_confirm)
                 .setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {

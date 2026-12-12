@@ -124,24 +124,49 @@ public class ShrunkApkSmokeTest {
 
     @Test public void minifiedSettingsOpenBothLayoutPickers() {
         Context context = context();
-        Intent intent = new Intent(context, SettingsActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                .putExtra(PreferenceHostActivity.EXTRA_SHOW_FRAGMENT, LayoutSettingsFragment.class.getName());
-        try (ActivityScenario<SettingsActivity> scenario = ActivityScenario.launch(intent)) {
-            scenario.onActivity(activity -> {
-                activity.getSupportFragmentManager().executePendingTransactions();
-                LayoutSettingsFragment screen = (LayoutSettingsFragment)
-                        activity.getSupportFragmentManager().getFragments().get(0);
-                for (String key : new String[]{"pref_keyboard_layout_ru", "pref_keyboard_layout_en"}) {
-                    ListPreference pref = screen.findPreference(key);
-                    assertNotNull(pref); pref.performClick();
-                    activity.getSupportFragmentManager().executePendingTransactions();
-                    DialogFragment dialog = (DialogFragment) activity.getSupportFragmentManager()
-                            .findFragmentByTag("kazuar.preference.dialog");
-                    assertNotNull(dialog); assertTrue(dialog.requireDialog().isShowing());
-                    dialog.dismiss(); activity.getSupportFragmentManager().executePendingTransactions();
+        android.content.SharedPreferences prefs = DeviceProtectedUtils.getSharedPreferences(context);
+        String oldTheme = prefs.getString("pref_keyboard_theme_20140509", null);
+        try {
+            for (int theme : new int[]{KeyboardTheme.THEME_ID_LXX_LIGHT, KeyboardTheme.THEME_ID_LXX_DARK}) {
+                KeyboardTheme.saveKeyboardThemeId(theme, prefs);
+                Intent intent = new Intent(context, SettingsActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        .putExtra(PreferenceHostActivity.EXTRA_SHOW_FRAGMENT, LayoutSettingsFragment.class.getName());
+                try (ActivityScenario<SettingsActivity> scenario = ActivityScenario.launch(intent)) {
+                    scenario.onActivity(activity -> {
+                        assertNotNull(activity.getSupportActionBar());
+                        assertTrue(activity.findViewById(io.github.aroum.kazuar.inputmethod.latin.R.id.settings_toolbar)
+                                instanceof com.google.android.material.appbar.MaterialToolbar);
+                        android.util.TypedValue surface = new android.util.TypedValue();
+                        assertTrue(activity.getTheme().resolveAttribute(
+                                com.google.android.material.R.attr.colorSurface, surface, true));
+                        assertEquals(android.graphics.Color.parseColor(theme == KeyboardTheme.THEME_ID_LXX_LIGHT
+                                ? "#FBF1C7" : "#282828"), surface.data);
+                        activity.getSupportFragmentManager().executePendingTransactions();
+                        LayoutSettingsFragment screen = (LayoutSettingsFragment)
+                                activity.getSupportFragmentManager().getFragments().get(0);
+                        androidx.preference.Preference toggle = screen.findPreference("pref_enable_clipboard_history");
+                        assertTrue(toggle instanceof MaterialSwitchPreference);
+                        android.view.View widget = activity.getLayoutInflater().inflate(toggle.getWidgetLayoutResource(), null);
+                        assertTrue(widget instanceof com.google.android.material.materialswitch.MaterialSwitch);
+                        for (String key : new String[]{"pref_keyboard_layout_ru", "pref_keyboard_layout_en"}) {
+                            ListPreference pref = screen.findPreference(key);
+                            assertNotNull(pref); pref.performClick();
+                            activity.getSupportFragmentManager().executePendingTransactions();
+                            DialogFragment dialog = (DialogFragment) activity.getSupportFragmentManager()
+                                    .findFragmentByTag("kazuar.preference.dialog");
+                            assertNotNull(dialog); assertTrue(dialog.requireDialog().isShowing());
+                            assertTrue(dialog.requireDialog() instanceof androidx.appcompat.app.AlertDialog);
+                            dialog.dismiss(); activity.getSupportFragmentManager().executePendingTransactions();
+                        }
+                    });
+                    scenario.recreate();
+                    scenario.onActivity(activity -> assertNotNull(activity.getSupportActionBar()));
                 }
-            });
+            }
+        } finally {
+            if (oldTheme == null) prefs.edit().remove("pref_keyboard_theme_20140509").commit();
+            else prefs.edit().putString("pref_keyboard_theme_20140509", oldTheme).commit();
         }
     }
 }

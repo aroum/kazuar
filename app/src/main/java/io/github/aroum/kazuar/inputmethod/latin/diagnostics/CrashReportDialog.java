@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.aroum.kazuar.inputmethod.latin.diagnostics;
 
-import android.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import androidx.appcompat.app.AlertDialog;
 import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ClipDescription;
@@ -41,7 +42,7 @@ public final class CrashReportDialog extends DialogFragment {
 
     @Override public Dialog onCreateDialog(Bundle state) {
         FragmentActivity activity = requireActivity();
-        AlertDialog.Builder builder = new AlertDialog.Builder(activity).setTitle(R.string.crash_report_title);
+        AlertDialog.Builder builder = new MaterialAlertDialogBuilder(activity).setTitle(R.string.crash_report_title);
         if (getArguments() != null && getArguments().getBoolean("notice")) {
             return builder.setMessage(R.string.crash_report_saved)
                     .setPositiveButton(R.string.crash_report_open, (dialog, which) -> showReport(activity))

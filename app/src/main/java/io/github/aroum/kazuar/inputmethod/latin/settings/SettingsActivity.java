@@ -16,7 +16,7 @@
 
 package io.github.aroum.kazuar.inputmethod.latin.settings;
 
-import android.app.ActionBar;
+import androidx.appcompat.app.ActionBar;
 import android.content.Intent;
 import android.os.Bundle;
 import io.github.aroum.kazuar.inputmethod.latin.settings.PreferenceHostActivity;
@@ -55,7 +55,7 @@ public final class SettingsActivity extends PreferenceHostActivity
             setTheme(R.style.platformActivityThemeLight);
         }
         super.onCreate(savedState);
-        final ActionBar actionBar = getActionBar();
+        final ActionBar actionBar = getSupportActionBar();
         if (actionBar != null) {
             actionBar.setDisplayHomeAsUpEnabled(true);
             actionBar.setHomeButtonEnabled(true);

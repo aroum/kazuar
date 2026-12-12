@@ -3,27 +3,28 @@ package io.github.aroum.kazuar.inputmethod.latin.settings;
 
 import android.os.Bundle;
 import android.view.MenuItem;
-import android.widget.FrameLayout;
 import androidx.fragment.app.Fragment;
-import androidx.fragment.app.FragmentActivity;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.ActionBar;
+import android.app.Activity;
+import io.github.aroum.kazuar.inputmethod.latin.R;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
 import io.github.aroum.kazuar.inputmethod.latin.utils.FragmentUtils;
 
 /** Hosts AndroidX settings and keeps existing entry intents compatible. */
-public abstract class PreferenceHostActivity extends FragmentActivity
+public abstract class PreferenceHostActivity extends AppCompatActivity
         implements PreferenceFragmentCompat.OnPreferenceStartFragmentCallback {
     public static final String EXTRA_SHOW_FRAGMENT = ":android:show_fragment";
     public static final String EXTRA_SHOW_FRAGMENT_ARGUMENTS = ":android:show_fragment_args";
     public static final String EXTRA_NO_HEADERS = ":android:no_headers";
-    private static final int CONTENT_ID = 0x00f10001;
+    private static final int CONTENT_ID = R.id.settings_content;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        FrameLayout content = new FrameLayout(this);
-        content.setId(CONTENT_ID);
-        setContentView(content);
+        setContentView(R.layout.settings_host);
+        setSupportActionBar(findViewById(R.id.settings_toolbar));
         if (state == null) {
             String name = getIntent().getStringExtra(EXTRA_SHOW_FRAGMENT);
             if (isValidFragment(name)) {
@@ -35,6 +36,11 @@ public abstract class PreferenceHostActivity extends FragmentActivity
                 finish();
             }
         }
+    }
+
+    public static ActionBar getSettingsActionBar(Activity activity) {
+        return activity instanceof AppCompatActivity
+                ? ((AppCompatActivity) activity).getSupportActionBar() : null;
     }
 
     public boolean isValidFragment(String name) { return FragmentUtils.isValidFragment(name); }

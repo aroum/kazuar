@@ -16,7 +16,7 @@
 
 package io.github.aroum.kazuar.inputmethod.latin.settings;
 
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.res.TypedArray;

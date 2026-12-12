@@ -1,5 +1,9 @@
 # Menu
 
+Settings use Material Components for Android 1.14.0 and Material 3 Expressive
+with light/dark Gruvbox colors, Material switches and dialogs, and a Material toolbar.
+Legacy Holo keyboard selections migrate to the default Gruvbox theme.
+
 ## Languages
 
 ## Preferences
@@ -25,10 +29,17 @@
 
 ## Appearance & Layouts
 
+### Font
+
+* Select system, monospace or imported font
+* Import TTF/OTF, including Nerd Fonts
+* Remove imported font
+* Preview letters and icons
+
 ### Theme
 
 * Load theme from file
-* Theme family [Gruvbox, Material You, Holo (Legacy), Custom]
+* Theme family [Gruvbox, Material You, Custom]
 * Theme variant
 * Auto day/night mode
 * Key borders

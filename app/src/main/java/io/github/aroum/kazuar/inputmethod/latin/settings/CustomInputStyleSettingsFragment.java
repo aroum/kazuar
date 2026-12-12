@@ -16,8 +16,11 @@
 
 package io.github.aroum.kazuar.inputmethod.latin.settings;
 
-import android.app.ActionBar;
-import android.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import static io.github.aroum.kazuar.inputmethod.latin.settings.PreferenceHostActivity.getSettingsActionBar;
+
+import androidx.appcompat.app.ActionBar;
+import androidx.appcompat.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -40,7 +43,6 @@ import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodSubtype;
 import android.widget.Toast;
 
-import android.view.ContextThemeWrapper;
 import io.github.aroum.kazuar.inputmethod.latin.R;
 import io.github.aroum.kazuar.inputmethod.latin.RichInputMethodManager;
 import io.github.aroum.kazuar.inputmethod.latin.utils.AdditionalSubtypeUtils;
@@ -111,7 +113,7 @@ public final class CustomInputStyleSettingsFragment extends CompatPreferenceFrag
     @Override
     public void onResume() {
         super.onResume();
-        final ActionBar actionBar = getActivity().getActionBar();
+        final ActionBar actionBar = getSettingsActionBar(getActivity());
         if (actionBar != null) {
             actionBar.setTitle(R.string.custom_input_styles_title);
         }
@@ -245,8 +247,8 @@ public final class CustomInputStyleSettingsFragment extends CompatPreferenceFrag
 
     private AlertDialog createDialog() {
         final String imeId = mRichImm.getInputMethodIdOfThisIme();
-        final AlertDialog.Builder builder = new AlertDialog.Builder(
-                new ContextThemeWrapper(getActivity(), R.style.platformDialogTheme));
+        final AlertDialog.Builder builder = new MaterialAlertDialogBuilder(
+                getActivity());
         builder.setTitle(R.string.custom_input_styles_title)
                 .setMessage(R.string.custom_input_style_note_message)
                 .setNegativeButton(R.string.not_now, null)

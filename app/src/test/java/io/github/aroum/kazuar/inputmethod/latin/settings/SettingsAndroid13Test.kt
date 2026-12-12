@@ -5,6 +5,7 @@ import android.content.Intent
 import androidx.preference.ListPreference
 import androidx.preference.Preference
 import io.github.aroum.kazuar.inputmethod.latin.R
+import io.github.aroum.kazuar.inputmethod.keyboard.KeyboardTheme
 import io.github.aroum.kazuar.inputmethod.latin.utils.DeviceProtectedUtils
 import org.junit.Assert.*
 import org.junit.Test
@@ -19,6 +20,17 @@ import org.robolectric.Shadows.shadowOf
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33, 36])
 class SettingsAndroid13Test {
+    @Test fun legacyHoloSelectionMigratesAndIsNotOfferedAgain() {
+        val context: android.content.Context = org.robolectric.RuntimeEnvironment.getApplication()
+        val prefs = DeviceProtectedUtils.getSharedPreferences(context)
+        assertFalse(KeyboardTheme.THEME_FAMILIES.contains(KeyboardTheme.THEME_FAMILY_HOLO))
+        for (legacy in listOf(KeyboardTheme.THEME_ID_ICS, KeyboardTheme.THEME_ID_KLP)) {
+            KeyboardTheme.saveKeyboardThemeId(legacy, prefs)
+            assertEquals(KeyboardTheme.DEFAULT_THEME_ID, KeyboardTheme.getKeyboardTheme(context).mThemeId)
+            assertEquals(KeyboardTheme.DEFAULT_THEME_ID.toString(), prefs.getString("pref_keyboard_theme_20140509", null))
+        }
+    }
+
     @Test fun settingsOpenAndNavigateOnAndroid13() {
         Robolectric.buildActivity(SettingsActivity::class.java).setup().use { controller ->
             val activity = controller.get()
@@ -131,7 +143,7 @@ class SettingsAndroid13Test {
             assertTrue(scale.isEnabled)
             scale.performClick()
             activity.supportFragmentManager.executePendingTransactions()
-            val dialog = ShadowDialog.getLatestDialog() as android.app.AlertDialog
+            val dialog = ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
             assertTrue(dialog.isShowing)
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick()
             assertEquals(0.42f, prefs.getFloat(DebugSettings.PREF_KEY_PREVIEW_SHOW_UP_START_X_SCALE, 0f), 0.0001f)

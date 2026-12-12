@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.aroum.kazuar.inputmethod.latin.settings;
 
-import android.content.Context;
 import android.os.Build;
 import android.os.Bundle;
-import android.util.TypedValue;
-import android.view.ContextThemeWrapper;
 import androidx.fragment.app.DialogFragment;
 import androidx.preference.EditTextPreference;
 import androidx.preference.EditTextPreferenceDialogFragmentCompat;
@@ -42,6 +39,21 @@ public class CompatPreferenceFragment extends PreferenceFragmentCompat {
         super.onStop();
     }
 
+    @Override public void addPreferencesFromResource(int resource) {
+        super.addPreferencesFromResource(resource);
+        stylePreferences(getPreferenceScreen());
+    }
+
+    private static void stylePreferences(androidx.preference.PreferenceGroup group) {
+        for (int i = 0; i < group.getPreferenceCount(); i++) {
+            Preference preference = group.getPreference(i);
+            preference.setIconSpaceReserved(false);
+            preference.setSingleLineTitle(false);
+            if (preference instanceof androidx.preference.PreferenceGroup)
+                stylePreferences((androidx.preference.PreferenceGroup) preference);
+        }
+    }
+
     @Override
     public void onCreatePreferences(Bundle state, String rootKey) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -51,8 +63,7 @@ public class CompatPreferenceFragment extends PreferenceFragmentCompat {
 
     @Override
     public void onDisplayPreferenceDialog(Preference preference) {
-        // Activity chrome and the existing custom dialogs use platform themes. AndroidX's
-        // standard preference dialogs need their own AppCompat theme, including on restore.
+        // Material activity themes supply the dialog overlay and preserve the current palette.
         DialogFragment dialog;
         if (preference instanceof ListPreference) dialog = new ThemedListDialog();
         else if (preference instanceof MultiSelectListPreference) dialog = new ThemedMultiSelectDialog();
@@ -65,16 +76,6 @@ public class CompatPreferenceFragment extends PreferenceFragmentCompat {
         dialog.setArguments(arguments);
         dialog.setTargetFragment(this, 0);
         dialog.show(getParentFragmentManager(), DIALOG_TAG);
-    }
-
-    private static Context dialogContext(Context context) {
-        if (context == null) return null;
-        TypedValue light = new TypedValue();
-        boolean isLight = context.getTheme().resolveAttribute(android.R.attr.isLightTheme, light, true)
-                && light.data != 0;
-        return new ContextThemeWrapper(context, isLight
-                ? androidx.appcompat.R.style.Theme_AppCompat_Light_Dialog_Alert
-                : androidx.appcompat.R.style.Theme_AppCompat_Dialog_Alert);
     }
 
     // Public no-argument constructors let FragmentManager restore the themed dialogs.
@@ -90,7 +91,6 @@ public class CompatPreferenceFragment extends PreferenceFragmentCompat {
             stopFontStyling = null;
             super.onStop();
         }
-        @Override public Context getContext() { return dialogContext(super.getContext()); }
     }
     @androidx.annotation.Keep
     public static class ThemedMultiSelectDialog extends MultiSelectListPreferenceDialogFragmentCompat {
@@ -104,7 +104,6 @@ public class CompatPreferenceFragment extends PreferenceFragmentCompat {
             stopFontStyling = null;
             super.onStop();
         }
-        @Override public Context getContext() { return dialogContext(super.getContext()); }
     }
     @androidx.annotation.Keep
     public static class ThemedEditTextDialog extends EditTextPreferenceDialogFragmentCompat {
@@ -118,6 +117,5 @@ public class CompatPreferenceFragment extends PreferenceFragmentCompat {
             stopFontStyling = null;
             super.onStop();
         }
-        @Override public Context getContext() { return dialogContext(super.getContext()); }
     }
 }

@@ -16,6 +16,8 @@
 
 package io.github.aroum.kazuar.inputmethod.latin.userdictionary;
 
+import static io.github.aroum.kazuar.inputmethod.latin.settings.PreferenceHostActivity.getSettingsActionBar;
+
 import android.app.Activity;
 import androidx.fragment.app.ListFragment;
 import android.content.ContentResolver;
@@ -120,8 +122,8 @@ public class UserDictionarySettings extends ListFragment {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (getActivity() != null && getActivity().getActionBar() != null) {
-            getActivity().getActionBar().setTitle(R.string.edit_personal_dictionary);
+        if (getActivity() != null && getSettingsActionBar(getActivity()) != null) {
+            getSettingsActionBar(getActivity()).setTitle(R.string.edit_personal_dictionary);
         }
     }
 
@@ -161,8 +163,8 @@ public class UserDictionarySettings extends ListFragment {
 
         setHasOptionsMenu(true);
         // Show the language as a subtitle of the action bar
-        if (getActivity() != null && getActivity().getActionBar() != null) {
-            getActivity().getActionBar().setSubtitle(
+        if (getActivity() != null && getSettingsActionBar(getActivity()) != null) {
+            getSettingsActionBar(getActivity()).setSubtitle(
                     UserDictionarySettingsUtils.getLocaleDisplayName(getActivity(), mLocale));
         }
     }

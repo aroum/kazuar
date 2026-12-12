@@ -16,7 +16,9 @@
 
 package io.github.aroum.kazuar.inputmethod.latin.settings;
 
-import android.app.ActionBar;
+import static io.github.aroum.kazuar.inputmethod.latin.settings.PreferenceHostActivity.getSettingsActionBar;
+
+import androidx.appcompat.app.ActionBar;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Build;
@@ -61,7 +63,7 @@ public final class SettingsFragment extends InputMethodSettingsFragment {
     @Override
     public void onResume() {
         super.onResume();
-        final ActionBar actionBar = getActivity().getActionBar();
+        final ActionBar actionBar = getSettingsActionBar(getActivity());
         final CharSequence screenTitle = getPreferenceScreen().getTitle();
         if (actionBar != null && screenTitle != null) {
             actionBar.setTitle(screenTitle);

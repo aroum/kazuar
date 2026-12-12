@@ -2,12 +2,12 @@
 package io.github.aroum.kazuar.inputmethod.latin.settings;
 
 import android.content.Context;
-import android.widget.Switch;
-import androidx.preference.SwitchPreference;
+import com.google.android.material.materialswitch.MaterialSwitch;
+import io.github.aroum.kazuar.inputmethod.latin.R;
 import androidx.preference.PreferenceViewHolder;
 
 /** The row opens settings; only its switch changes the override switch. */
-public final class AppOverridePreference extends SwitchPreference {
+public final class AppOverridePreference extends MaterialSwitchPreference {
     private final Runnable open;
     public AppOverridePreference(Context context, Runnable open) {
         super(context);
@@ -18,13 +18,14 @@ public final class AppOverridePreference extends SwitchPreference {
     @Override protected void onClick() { open.run(); }
     @Override public void onBindViewHolder(PreferenceViewHolder holder) {
         super.onBindViewHolder(holder);
-        // Same framework switch ID used internally by AndroidX SwitchPreference.
-        Switch toggle = (Switch) holder.findViewById(0x01020040);
+        // SwitchPreferenceCompat binds the MaterialSwitch through its stable widget ID.
+        MaterialSwitch toggle = (MaterialSwitch) holder.findViewById(R.id.switchWidget);
         if (toggle == null) return;
         toggle.setClickable(true);
         toggle.setFocusable(true);
+        toggle.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         toggle.setContentDescription(getTitle() + ": " + getContext().getString(
                 io.github.aroum.kazuar.inputmethod.latin.R.string.app_override_enabled));
-        // SwitchPreference already binds checked state, persistence and change validation.
+        // AndroidX binds checked state, persistence and change validation.
     }
 }

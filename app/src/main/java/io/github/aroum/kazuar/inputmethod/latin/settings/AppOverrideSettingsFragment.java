@@ -4,7 +4,6 @@ package io.github.aroum.kazuar.inputmethod.latin.settings;
 import android.os.Bundle;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceScreen;
-import androidx.preference.SwitchPreference;
 import io.github.aroum.kazuar.inputmethod.latin.R;
 
 public final class AppOverrideSettingsFragment extends SubScreenFragment {
@@ -46,7 +45,7 @@ public final class AppOverrideSettingsFragment extends SubScreenFragment {
                 getSharedPreferences().getBoolean(Settings.PREF_AUTO_CAP, true), dependency);
     }
     private void add(String app, String option, int title, boolean defaultValue, String dependency) {
-        SwitchPreference pref = new SwitchPreference(requireContext());
+        MaterialSwitchPreference pref = new MaterialSwitchPreference(requireContext());
         pref.setSwitchTextOn(""); pref.setSwitchTextOff("");
         pref.setKey(AppOverrides.key(app, option)); pref.setTitle(title); pref.setDefaultValue(defaultValue);
         getPreferenceScreen().addPreference(pref);

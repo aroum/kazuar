@@ -222,7 +222,7 @@ class AppearanceSettingsFragment : SubScreenFragment(), Preference.OnPreferenceC
         }
         findPreference<Preference>("pref_remove_font")?.setOnPreferenceClickListener {
             val fonts = CustomFontStore.entries(sharedPreferences)
-            android.app.AlertDialog.Builder(requireContext()).setTitle(R.string.font_remove)
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.font_remove)
                 .setItems(fonts.map { it.name }.toTypedArray()) { _, index ->
                     CustomFontStore.remove(sharedPreferences, fonts[index].id)
                     refreshFonts()

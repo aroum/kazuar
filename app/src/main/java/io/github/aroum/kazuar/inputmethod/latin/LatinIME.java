@@ -16,7 +16,8 @@
 
 package io.github.aroum.kazuar.inputmethod.latin;
 
-import android.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import androidx.appcompat.app.AlertDialog;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -2000,7 +2001,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 }
             }
         };
-        final AlertDialog.Builder builder = new AlertDialog.Builder(
+        final AlertDialog.Builder builder = new MaterialAlertDialogBuilder(
                 new ContextThemeWrapper(this, R.style.platformDialogTheme));
         builder.setItems(items, listener).setTitle(title);
         final AlertDialog dialog = builder.create();

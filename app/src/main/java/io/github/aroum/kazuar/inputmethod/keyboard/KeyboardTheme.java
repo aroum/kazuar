@@ -43,7 +43,7 @@ public final class KeyboardTheme implements Comparable<KeyboardTheme> {
     public static final String THEME_VARIANT_CUSTOM = "Custom";
 
     public static final String[] THEME_FAMILIES = {THEME_FAMILY_MATERIAL, THEME_FAMILY_MATERIAL_YOU,
-            THEME_FAMILY_HOLO, THEME_FAMILY_CUSTOM};
+            THEME_FAMILY_CUSTOM};
     public static final Map<String, String[]> THEME_VARIANTS = new HashMap<>();
 
     static {
@@ -258,7 +258,12 @@ public final class KeyboardTheme implements Comparable<KeyboardTheme> {
 
     public static KeyboardTheme getKeyboardTheme(final Context context) {
         final SharedPreferences prefs = DeviceProtectedUtils.getSharedPreferences(context);
-        return getKeyboardTheme(prefs, Build.VERSION.SDK_INT, KEYBOARD_THEMES);
+        final KeyboardTheme theme = getKeyboardTheme(prefs, Build.VERSION.SDK_INT, KEYBOARD_THEMES);
+        if (theme.mThemeId == THEME_ID_ICS || theme.mThemeId == THEME_ID_KLP) {
+            saveKeyboardThemeId(DEFAULT_THEME_ID, prefs);
+            return searchKeyboardThemeById(DEFAULT_THEME_ID, KEYBOARD_THEMES);
+        }
+        return theme;
     }
 
     /* package private for testing */

@@ -16,7 +16,7 @@
 
 package io.github.aroum.kazuar.inputmethod.latin.settings
 
-import android.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -173,7 +173,7 @@ object CustomLayoutHelper {
             val options = targets.map { getTargetDisplayName(context, it) }.toTypedArray()
             CustomLayoutStore.post {
               if (context is android.app.Activity && (context.isFinishing || context.isDestroyed)) return@post
-              AlertDialog.Builder(context)
+              MaterialAlertDialogBuilder(context)
                 .setTitle(R.string.dialog_select_layout_target)
                 .setItems(options) { _, which ->
                     val selectedTarget = targets[which]

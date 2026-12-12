@@ -2,7 +2,7 @@
 <androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     android:title="@string/prefs_incognito_mode_rules_title">
 
-    <androidx.preference.SwitchPreference
+    <io.github.aroum.kazuar.inputmethod.latin.settings.MaterialSwitchPreference
         android:key="pref_always_incognito_mode"
         android:title="@string/prefs_force_incognito_mode"
         android:summary="@string/prefs_force_incognito_mode_summary"

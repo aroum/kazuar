@@ -16,11 +16,9 @@
 
 package io.github.aroum.kazuar.inputmethod.latin.settings;
 
-import android.os.Build;
 import androidx.preference.CheckBoxPreference;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceGroup;
-import androidx.preference.SwitchPreference;
 
 import java.util.ArrayList;
 
@@ -32,12 +30,6 @@ public class TwoStatePreferenceHelper {
     }
 
     public static void replaceCheckBoxPreferencesBySwitchPreferences(final PreferenceGroup group) {
-        // The keyboard settings keeps using a CheckBoxPreference on KitKat or previous.
-        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.KITKAT) {
-            return;
-        }
-        // The keyboard settings starts using a SwitchPreference without switch on/off text on
-        // API versions newer than KitKat.
         replaceAllCheckBoxPreferencesBySwitchPreferences(group);
     }
 
@@ -64,7 +56,7 @@ public class TwoStatePreferenceHelper {
 
     static void addSwitchPreferenceBasedOnCheckBoxPreference(final CheckBoxPreference checkBox,
             final PreferenceGroup group) {
-        final SwitchPreference switchPref = new SwitchPreference(checkBox.getContext());
+        final MaterialSwitchPreference switchPref = new MaterialSwitchPreference(checkBox.getContext());
         switchPref.setTitle(checkBox.getTitle());
         switchPref.setKey(checkBox.getKey());
         switchPref.setOrder(checkBox.getOrder());

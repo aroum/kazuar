@@ -5,7 +5,7 @@ import android.content.ClipboardManager
 import android.content.ClipDescription
 import android.content.Context
 import android.os.Looper
-import android.app.AlertDialog
+import androidx.appcompat.app.AlertDialog
 import io.github.aroum.kazuar.inputmethod.latin.R
 import io.github.aroum.kazuar.inputmethod.latin.settings.SettingsActivity
 import io.github.aroum.kazuar.inputmethod.latin.settings.DebugSettingsFragment

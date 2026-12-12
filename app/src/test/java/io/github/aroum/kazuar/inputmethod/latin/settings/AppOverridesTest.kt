@@ -7,9 +7,9 @@ import android.os.Bundle
 import android.text.InputType
 import android.view.inputmethod.EditorInfo
 import android.view.LayoutInflater
-import android.widget.Switch
+import com.google.android.material.materialswitch.MaterialSwitch
 import androidx.preference.PreferenceViewHolder
-import androidx.preference.SwitchPreference
+import androidx.preference.SwitchPreferenceCompat
 import io.github.aroum.kazuar.inputmethod.latin.InputAttributes
 import io.github.aroum.kazuar.inputmethod.latin.utils.DeviceProtectedUtils
 import org.junit.Assert.*
@@ -113,23 +113,23 @@ class AppOverridesTest {
         Robolectric.buildActivity(SettingsActivity::class.java, intent).setup().use { controller ->
             controller.get().supportFragmentManager.executePendingTransactions()
             var fragment = controller.get().supportFragmentManager.fragments.single() as AppOverrideSettingsFragment
-            val learning = fragment.findPreference<SwitchPreference>(AppOverrides.key(app, AppOverrides.LEARNING))!!
+            val learning = fragment.findPreference<SwitchPreferenceCompat>(AppOverrides.key(app, AppOverrides.LEARNING))!!
             assertFalse(learning.isEnabled)
             val row = LayoutInflater.from(controller.get()).inflate(learning.layoutResource, null)
             val frame = row.findViewById<android.view.ViewGroup>(android.R.id.widget_frame)
             LayoutInflater.from(controller.get()).inflate(learning.widgetLayoutResource, frame)
             learning.onBindViewHolder(PreferenceViewHolder.createInstanceForTests(row))
-            val toggle = row.findViewById<Switch>(0x01020040)
+            val toggle = row.findViewById<MaterialSwitch>(io.github.aroum.kazuar.inputmethod.latin.R.id.switchWidget)
             assertNotNull(toggle)
             assertNotNull(toggle.thumbDrawable)
             assertNotNull(toggle.trackDrawable)
-            fragment.findPreference<SwitchPreference>(AppOverrides.key(app, AppOverrides.ENABLED))!!.performClick()
+            fragment.findPreference<SwitchPreferenceCompat>(AppOverrides.key(app, AppOverrides.ENABLED))!!.performClick()
             assertTrue(learning.isEnabled)
             assertFalse(learning.isChecked)
             controller.recreate()
             controller.get().supportFragmentManager.executePendingTransactions()
             fragment = controller.get().supportFragmentManager.fragments.single() as AppOverrideSettingsFragment
-            fragment.findPreference<SwitchPreference>(AppOverrides.key(app, AppOverrides.ENABLED))!!.performClick()
+            fragment.findPreference<SwitchPreferenceCompat>(AppOverrides.key(app, AppOverrides.ENABLED))!!.performClick()
             assertFalse(prefs.getBoolean(AppOverrides.key(app, AppOverrides.LEARNING), true))
         }
     }
@@ -152,7 +152,7 @@ class AppOverridesTest {
             val frame = row.findViewById<android.view.ViewGroup>(android.R.id.widget_frame)
             LayoutInflater.from(activity).inflate(pref.widgetLayoutResource, frame)
             pref.onBindViewHolder(PreferenceViewHolder.createInstanceForTests(row))
-            val toggle = row.findViewById<Switch>(0x01020040)
+            val toggle = row.findViewById<MaterialSwitch>(io.github.aroum.kazuar.inputmethod.latin.R.id.switchWidget)
             assertNotNull(toggle)
             assertNotNull(toggle.thumbDrawable)
             assertNotNull(toggle.trackDrawable)
@@ -200,7 +200,7 @@ class AppOverridesTest {
             activity.supportFragmentManager.executePendingTransactions()
             val editor = activity.supportFragmentManager.fragments.filterIsInstance<AppOverrideSettingsFragment>()
                     .single { it.arguments?.getString(AppOverrideSettingsFragment.ARG_PACKAGE) == google }
-            assertNotNull(editor.findPreference<SwitchPreference>(AppOverrides.key(google, AppOverrides.ENABLED)))
+            assertNotNull(editor.findPreference<SwitchPreferenceCompat>(AppOverrides.key(google, AppOverrides.ENABLED)))
             assertFalse(AppOverrides.enabled(prefs, google))
             assertFalse(AppOverrides.enabled(prefs, gemini))
         }
