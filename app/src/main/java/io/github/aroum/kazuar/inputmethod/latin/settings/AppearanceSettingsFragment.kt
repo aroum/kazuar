@@ -233,11 +233,12 @@ class AppearanceSettingsFragment : SubScreenFragment(), Preference.OnPreferenceC
     }
 
     private fun refreshFonts() {
-        val fonts = CustomFontStore.entries(sharedPreferences)
+        val prefs = sharedPreferences
+        val fonts = CustomFontStore.entries(prefs)
         findPreference<ListPreference>(CustomFontStore.PREF_FONT)?.apply {
             entries = (listOf(getString(R.string.font_system), getString(R.string.font_monospace)) + fonts.map { it.name }).toTypedArray()
             entryValues = (listOf(CustomFontStore.SYSTEM, CustomFontStore.MONOSPACE) + fonts.map { it.id }).toTypedArray()
-            value = sharedPreferences.getString(CustomFontStore.PREF_FONT, CustomFontStore.SYSTEM)
+            value = prefs.getString(CustomFontStore.PREF_FONT, CustomFontStore.SYSTEM)
             summary = entry
         }
         findPreference<Preference>("pref_remove_font")?.isEnabled = fonts.isNotEmpty()
