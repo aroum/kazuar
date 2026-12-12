@@ -2,12 +2,14 @@
 
 Android APKs and tests run in independent GitHub Actions workflows:
 
-- **Build and verify APKs** (`verify.yml`) builds all four configured ABIs and
+- **Build and verify APKs** (`verify.yml`) builds the configured production ABI (ARM64) and
   checks signing, minimum Android version and 16 KiB alignment.
 - **Tests** (`tests.yml`) runs native regressions, generator checks, Android 13/16
   unit tests, lint, and packaged resource/layout/font tests on a 16 KiB emulator.
   It compiles its own minified test host and instrumentation APKs with a disposable
-  signing key; it does not need release secrets or artifacts from the build workflow.
+  signing key and `-PruntimeTestAbi=x86_64`; it does not need release secrets or
+  artifacts from the build workflow. The test override does not change the default
+  ARM64 ABI of distributable APKs.
 - **Build & Release App** (`testing.yml`) publishes signed release/nightly APKs.
 
 The build verification and test workflows can be dispatched separately. Tests also

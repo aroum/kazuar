@@ -54,7 +54,7 @@ jobs:
       - name: Compile minified runtime test fixtures
         run: |
           python3 tools/make-resource-smoke-manifest.py
-          ./gradlew :app:assembleCi :app:assembleCiAndroidTest --stacktrace --console=plain
+          ./gradlew :app:assembleCi :app:assembleCiAndroidTest -PruntimeTestAbi=x86_64 --stacktrace --console=plain
         env:
           RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/test-fixture.jks
           RELEASE_KEYSTORE_PASSWORD: android
@@ -115,6 +115,13 @@ jobs:
         id: runtime_setup
         timeout-minutes: 12
         run: |
+          shopt -s nullglob
+          host_apks=(runtime-apks/*.apk)
+          runner_apks=(runtime-tests/*.apk)
+          test "${#host_apks[@]}" -eq 1
+          test "${#runner_apks[@]}" -eq 1
+          unzip -Z1 "${host_apks[0]}" > runtime-host-entries.txt
+          grep -qx 'lib/x86_64/libjni_latinime.so' runtime-host-entries.txt
           "$ANDROID_HOME/emulator/emulator" -avd kazuar16k -memory 4096 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
           timeout 240 adb wait-for-device
           for attempt in {1..120}; do
@@ -124,8 +131,8 @@ jobs:
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
           adb shell input keyevent 82
           test "$(adb shell getconf PAGE_SIZE | tr -d '\r')" = "16384"
-          adb install runtime-apks/*-x86_64.apk
-          adb install runtime-tests/*.apk
+          adb install "${host_apks[0]}"
+          adb install "${runner_apks[0]}"
           # Match a real installed keyboard. BOOT_COMPLETED can be deferred until
           # first launch; its receiver stops a process when Kazuar is not current.
           adb shell ime enable io.github.aroum.kazuar.inputmethod.latin/.LatinIME
@@ -162,3 +169,4 @@ jobs:
             font-instrumentation.txt
             emulator.log
             logcat.txt
+            runtime-host-entries.txt
