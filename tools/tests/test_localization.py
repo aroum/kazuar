@@ -23,6 +23,17 @@ class LocalizationTests(unittest.TestCase):
                     self.assertIn(name, russian)
                     self.assertRegex(''.join(russian[name].itertext()), '[А-Яа-яЁё]')
 
+    def test_translated_strings_are_not_in_donottranslate_files(self):
+        russian = resources('values-ru')
+        for path in (RES / 'values').glob('donottranslate*.xml'):
+            for item in ET.parse(path).getroot():
+                name = item.get('name')
+                if item.tag == 'string' and name in russian:
+                    with self.subTest(name=name, file=path.name):
+                        self.assertEqual(''.join(item.itertext()),
+                                         ''.join(russian[name].itertext()),
+                                         'Move translated strings to a regular resource file')
+
     def test_settings_strings_have_russian_resources(self):
         default, russian = resources('values'), resources('values-ru')
         names = set()
