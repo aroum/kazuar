@@ -98,8 +98,10 @@ public final class ThemeViewStyler {
                 toolbar.setTitleTextColor(c.menuText);
                 toolbar.setSubtitleTextColor(c.menuSecondaryText);
                 toolbar.setNavigationIconTint(c.menuText);
-                if (toolbar.getOverflowIcon() != null) toolbar.getOverflowIcon().mutate().setTint(c.menuText);
             }
+            // Navigation/overflow drawables can be installed after the toolbar's first layout.
+            if (toolbar.getNavigationIcon() != null) toolbar.getNavigationIcon().mutate().setTint(c.menuText);
+            if (toolbar.getOverflowIcon() != null) toolbar.getOverflowIcon().mutate().setTint(c.menuText);
             applyMenu(toolbar.getMenu(), c);
             return;
         }
