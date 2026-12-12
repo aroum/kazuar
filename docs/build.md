@@ -1,8 +1,18 @@
 # Build inputs
 
-Android APKs and checks are built in GitHub Actions. The `Verify Android changes`
-workflow builds all four configured ABIs and runs the Android 13 regression tests.
-Local Rosetta installation is not needed for this workflow.
+Android APKs and tests run in independent GitHub Actions workflows:
+
+- **Build and verify APKs** (`verify.yml`) builds all four configured ABIs and
+  checks signing, minimum Android version and 16 KiB alignment.
+- **Tests** (`tests.yml`) runs native regressions, generator checks, Android 13/16
+  unit tests, lint, and packaged resource/layout/font tests on a 16 KiB emulator.
+  It compiles its own minified test host and instrumentation APKs with a disposable
+  signing key; it does not need release secrets or artifacts from the build workflow.
+- **Build & Release App** (`testing.yml`) publishes signed release/nightly APKs.
+
+The build verification and test workflows can be dispatched separately. Tests also
+run on main branches, feature/fix branches and pull requests. Local Rosetta
+installation is not needed.
 
 `app/src/main/jni/CMakeLists.txt` is the authoritative native source list. It retains
 all 87 translation units from the former ndk-build build, including the v402

@@ -1,0 +1,164 @@
+name: Tests
+
+on:
+  push:
+    branches: ['master', 'main', 'fix/**', 'feat/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Native, unit and lint tests; prepare runtime fixtures
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - name: Install project SDK and NDK
+        run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0' 'ndk;21.4.7075529' 'cmake;3.22.1'
+      - name: Run native dictionary regressions with sanitizers
+        env:
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtest-dev
+          cmake -S app/src/main/jni/tests -B "$RUNNER_TEMP/native-tests" -DCMAKE_BUILD_TYPE=Debug
+          cmake --build "$RUNNER_TEMP/native-tests" --parallel 2
+          ctest --test-dir "$RUNNER_TEMP/native-tests" --output-on-failure --output-junit "$RUNNER_TEMP/native-results.xml"
+      - name: Verify generated sources follow input edits
+        run: python3 tools/check-generated-sources.py
+      - name: Test Android 13 and 16 settings, backups and font validation
+        run: ./gradlew :app:testDebugUnitTest --stacktrace --console=plain
+      - name: Prepare disposable test signing key
+        run: |
+          umask 077
+          keytool -genkeypair -noprompt \
+            -keystore "$RUNNER_TEMP/test-fixture.jks" \
+            -storepass android -keypass android -alias tests \
+            -dname "CN=kazuar runtime tests" -keyalg RSA -keysize 2048 -validity 2
+      - name: Compile minified runtime test fixtures
+        run: |
+          python3 tools/make-resource-smoke-manifest.py
+          ./gradlew :app:assembleCi :app:assembleCiAndroidTest --stacktrace --console=plain
+        env:
+          RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/test-fixture.jks
+          RELEASE_KEYSTORE_PASSWORD: android
+          RELEASE_KEY_ALIAS: tests
+          RELEASE_KEY_PASSWORD: android
+      - name: Run Android lint
+        run: ./gradlew :app:lintDebug --console=plain
+      - name: Upload runtime host APKs
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-host-apks-${{ github.sha }}
+          path: app/build/outputs/apk/ci/*.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload instrumentation APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-runner-apks-${{ github.sha }}
+          path: app/build/outputs/apk/androidTest/ci/*.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload test and lint reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/native-results.xml
+            app/build/reports/tests/
+            app/build/test-results/
+            app/build/reports/lint-results-debug.*
+
+  shrunk-apk-runtime:
+    name: Test shrunk CI APK on 16 KiB Android
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: test-host-apks-${{ github.sha }}
+          path: runtime-apks
+      - uses: actions/download-artifact@v8
+        with:
+          name: test-runner-apks-${{ github.sha }}
+          path: runtime-tests
+      - name: Install 16 KiB Android emulator
+        run: |
+          sdkmanager 'emulator' 'system-images;android-35;google_apis_ps16k;x86_64'
+          sudo chmod 666 /dev/kvm
+          echo no | avdmanager create avd --force --name kazuar16k --package 'system-images;android-35;google_apis_ps16k;x86_64'
+      - name: Start emulator and install disposable test APKs
+        id: runtime_setup
+        timeout-minutes: 12
+        run: |
+          "$ANDROID_HOME/emulator/emulator" -avd kazuar16k -memory 4096 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+          timeout 240 adb wait-for-device
+          for attempt in {1..120}; do
+            if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == "1" ]]; then break; fi
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+          adb shell input keyevent 82
+          test "$(adb shell getconf PAGE_SIZE | tr -d '\r')" = "16384"
+          adb install runtime-apks/*-x86_64.apk
+          adb install runtime-tests/*.apk
+          # Match a real installed keyboard. BOOT_COMPLETED can be deferred until
+          # first launch; its receiver stops a process when Kazuar is not current.
+          adb shell ime enable io.github.aroum.kazuar.inputmethod.latin/.LatinIME
+          adb shell ime set io.github.aroum.kazuar.inputmethod.latin/.LatinIME
+          adb shell am wait-for-broadcast-idle
+      - name: Test packaged resources, layouts and settings
+        timeout-minutes: 3
+        run: |
+          adb shell am instrument -w -r \
+            -e class io.github.aroum.kazuar.inputmethod.latin.settings.ShrunkApkSmokeTest \
+            io.github.aroum.kazuar.inputmethod.latin.test/androidx.test.runner.AndroidJUnitRunner | tee instrumentation.txt
+          grep -q '^OK (3 tests)' instrumentation.txt
+          ! grep -Eq 'FAILURES|INSTRUMENTATION_FAILED|shortMsg=' instrumentation.txt
+      - name: Test Nerd Font glyphs, import and portable restore
+        if: ${{ !cancelled() && steps.runtime_setup.outcome == 'success' }}
+        timeout-minutes: 3
+        run: |
+          adb shell am instrument -w -r \
+            -e class io.github.aroum.kazuar.inputmethod.latin.settings.CustomFontTest \
+            io.github.aroum.kazuar.inputmethod.latin.test/androidx.test.runner.AndroidJUnitRunner | tee font-instrumentation.txt
+          grep -q '^OK (1 test)' font-instrumentation.txt
+          ! grep -Eq 'FAILURES|INSTRUMENTATION_FAILED|shortMsg=' font-instrumentation.txt
+      - name: Collect runtime logs and stop emulator
+        if: always()
+        run: |
+          adb logcat -d > logcat.txt || true
+          adb emu kill || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shrunk-apk-runtime-${{ github.sha }}
+          path: |
+            instrumentation.txt
+            font-instrumentation.txt
+            emulator.log
+            logcat.txt
