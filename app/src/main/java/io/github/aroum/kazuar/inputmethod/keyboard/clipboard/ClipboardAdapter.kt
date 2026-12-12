@@ -70,6 +70,9 @@ class ClipboardAdapter(
             itemView.tag = historyEntry?.timeStamp
             contentView.text = historyEntry?.content
             pinnedIconView.visibility = if (historyEntry?.isPinned == true) View.VISIBLE else View.GONE
+            val palette = io.github.aroum.kazuar.inputmethod.keyboard.internal.CustomThemeHelper.getActiveThemeColors(itemView.context)
+            pinnedIconView.imageTintList = android.content.res.ColorStateList.valueOf(palette.keyTextColor)
+            contentView.setTextColor(palette.keyTextColor)
         }
 
         override fun onTouch(view: View, event: MotionEvent): Boolean {

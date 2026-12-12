@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package io.github.aroum.kazuar.inputmethod.latin.settings;
+
+import android.content.res.ColorStateList;
+import android.graphics.drawable.Drawable;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.view.Menu;
+import android.view.MenuItem;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.CompoundButton;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import androidx.core.graphics.ColorUtils;
+import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.materialswitch.MaterialSwitch;
+import io.github.aroum.kazuar.inputmethod.keyboard.internal.CustomThemeHelper;
+import io.github.aroum.kazuar.inputmethod.keyboard.internal.CustomThemeHelper.ThemeColors;
+import io.github.aroum.kazuar.inputmethod.latin.R;
+import io.github.aroum.kazuar.inputmethod.latin.utils.DeviceProtectedUtils;
+
+/** Runtime palette application, including views created or recycled after a screen is opened. */
+public final class ThemeViewStyler {
+    private ThemeViewStyler() {}
+
+    public static Runnable watch(View root) {
+        android.view.ViewTreeObserver.OnGlobalLayoutListener layout = () -> apply(root);
+        android.content.SharedPreferences prefs = DeviceProtectedUtils.getSharedPreferences(root.getContext());
+        android.content.SharedPreferences.OnSharedPreferenceChangeListener listener = (p, key) -> {
+            if (key == null || key.equals("pref_custom_theme_json") || key.equals("pref_keyboard_theme_20140509"))
+                root.post(() -> apply(root));
+        };
+        root.getViewTreeObserver().addOnGlobalLayoutListener(layout);
+        prefs.registerOnSharedPreferenceChangeListener(listener);
+        apply(root);
+        return () -> {
+            if (root.getViewTreeObserver().isAlive()) root.getViewTreeObserver().removeOnGlobalLayoutListener(layout);
+            prefs.unregisterOnSharedPreferenceChangeListener(listener);
+        };
+    }
+
+    public static void apply(View root) {
+        ThemeColors palette = CustomThemeHelper.getActiveThemeColors(root.getContext());
+        Drawable background = root.getBackground();
+        int surface = Boolean.TRUE.equals(root.getTag(R.id.theme_dialog_root))
+                ? palette.menuSurface : palette.menuBackground;
+        if (background != null) background.mutate().setTint(surface);
+        java.util.List<Integer> key = java.util.Arrays.asList(palette.menuBackground, palette.menuSurface,
+                palette.menuText, palette.menuSecondaryText, palette.menuAccent, palette.menuSelection,
+                palette.menuOutline, palette.menuError, palette.menuOnAccent);
+        apply(root, palette, false, key);
+    }
+
+    private static ColorStateList text(int color) {
+        return new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled}, new int[]{}},
+                new int[]{ColorUtils.setAlphaComponent(color, 97), color});
+    }
+
+    public static void applyMenu(Menu menu, ThemeColors c) {
+        for (int i = 0; i < menu.size(); i++) {
+            MenuItem item = menu.getItem(i);
+            ColorStateList iconTint = item.getIconTintList();
+            if (iconTint == null || iconTint.getDefaultColor() != c.menuText)
+                item.setIconTintList(text(c.menuText));
+            if (item.getTitle() != null) {
+                int color = item.isEnabled() ? c.menuText : ColorUtils.setAlphaComponent(c.menuText, 97);
+                CharSequence current = item.getTitle();
+                ForegroundColorSpan[] spans = current instanceof Spanned
+                        ? ((Spanned) current).getSpans(0, current.length(), ForegroundColorSpan.class)
+                        : new ForegroundColorSpan[0];
+                if (spans.length != 1 || spans[0].getForegroundColor() != color) {
+                    SpannableString title = new SpannableString(current.toString());
+                    title.setSpan(new ForegroundColorSpan(color), 0, title.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    item.setTitle(title);
+                }
+            }
+            if (item.hasSubMenu()) applyMenu(item.getSubMenu(), c);
+        }
+    }
+
+    private record AppliedPalette(java.util.List<Integer> colors, boolean heading) {}
+
+    private static void apply(View view, ThemeColors c, boolean heading, java.util.List<Integer> key) {
+        heading |= view.isAccessibilityHeading();
+        AppliedPalette previous = (AppliedPalette) view.getTag(R.id.theme_palette_key);
+        boolean changed = previous == null || previous.heading() != heading || !previous.colors().equals(key);
+        if (changed) view.setTag(R.id.theme_palette_key, new AppliedPalette(key, heading));
+        if (view instanceof MaterialToolbar) {
+            MaterialToolbar toolbar = (MaterialToolbar) view;
+            if (changed) {
+                toolbar.setBackgroundColor(c.menuBackground);
+                toolbar.setTitleTextColor(c.menuText);
+                toolbar.setSubtitleTextColor(c.menuSecondaryText);
+                toolbar.setNavigationIconTint(c.menuText);
+                if (toolbar.getOverflowIcon() != null) toolbar.getOverflowIcon().mutate().setTint(c.menuText);
+            }
+            applyMenu(toolbar.getMenu(), c);
+            return;
+        }
+        if (changed) {
+            if (view.getBackground() instanceof android.graphics.drawable.RippleDrawable)
+                ((android.graphics.drawable.RippleDrawable) view.getBackground()).setColor(
+                        ColorStateList.valueOf(ColorUtils.setAlphaComponent(c.menuAccent, 32)));
+            if (view instanceof MaterialSwitch) {
+                MaterialSwitch toggle = (MaterialSwitch) view;
+                toggle.setThumbTintList(new ColorStateList(new int[][]{
+                        new int[]{android.R.attr.state_checked}, new int[]{}}, new int[]{c.menuOnAccent, c.menuOutline}));
+                toggle.setThumbIconTintList(ColorStateList.valueOf(c.menuAccent));
+                toggle.setTrackDecorationTintList(ColorStateList.valueOf(c.menuOutline));
+                toggle.setTrackTintList(new ColorStateList(new int[][]{
+                        new int[]{android.R.attr.state_checked}, new int[]{}}, new int[]{c.menuAccent, c.menuSelection}));
+            } else if (view instanceof CompoundButton) {
+                ((CompoundButton) view).setButtonTintList(ColorStateList.valueOf(c.menuAccent));
+            }
+            if (view instanceof TextView) {
+                TextView text = (TextView) view;
+                int color = view.getId() == android.R.id.summary || view.getId() == android.R.id.text2
+                        ? c.menuSecondaryText : heading ? c.menuAccent : c.menuText;
+                if (view instanceof Button && !(view instanceof CompoundButton)) color = c.menuAccent;
+                if (view.getId() == com.google.android.material.R.id.textinput_error) color = c.menuError;
+                if (view instanceof MaterialButton) {
+                    MaterialButton button = (MaterialButton) view;
+                    ColorStateList fill = button.getBackgroundTintList();
+                    if (fill != null && android.graphics.Color.alpha(fill.getDefaultColor()) != 0) {
+                        button.setBackgroundTintList(text(c.menuAccent));
+                        color = c.menuOnAccent;
+                    }
+                    button.setIconTint(ColorStateList.valueOf(color));
+                }
+                text.setTextColor(text(color));
+                text.setHintTextColor(text(c.menuSecondaryText));
+                text.setHighlightColor(c.menuSelection);
+                for (Drawable icon : text.getCompoundDrawablesRelative()) if (icon != null) icon.mutate().setTint(c.menuAccent);
+                if (view instanceof EditText) view.setBackgroundTintList(ColorStateList.valueOf(c.menuAccent));
+            }
+            if (view instanceof ImageView) ((ImageView) view).setImageTintList(text(c.menuAccent));
+            if (view instanceof com.google.android.material.textfield.TextInputLayout) {
+                com.google.android.material.textfield.TextInputLayout input =
+                        (com.google.android.material.textfield.TextInputLayout) view;
+                input.setBoxStrokeColor(c.menuAccent);
+                input.setErrorTextColor(text(c.menuError));
+                input.setDefaultHintTextColor(text(c.menuSecondaryText));
+            }
+            if (view instanceof ProgressBar) {
+                ((ProgressBar) view).setProgressTintList(ColorStateList.valueOf(c.menuAccent));
+                ((ProgressBar) view).setIndeterminateTintList(ColorStateList.valueOf(c.menuAccent));
+                ((ProgressBar) view).setProgressBackgroundTintList(ColorStateList.valueOf(c.menuSelection));
+                ((ProgressBar) view).setSecondaryProgressTintList(ColorStateList.valueOf(c.menuOutline));
+                if (view instanceof android.widget.SeekBar)
+                    ((android.widget.SeekBar) view).setThumbTintList(ColorStateList.valueOf(c.menuAccent));
+            }
+            if (view.getId() == R.id.settings_content) view.setBackgroundColor(c.menuBackground);
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) apply(group.getChildAt(i), c, heading, key);
+        }
+    }
+}

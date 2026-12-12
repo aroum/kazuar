@@ -45,6 +45,7 @@ public final class SpellCheckerSettingsActivity extends PreferenceHostActivity
             final int currentNightMode = getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
             isDark = (currentNightMode == android.content.res.Configuration.UI_MODE_NIGHT_YES);
         }
+        isDark = io.github.aroum.kazuar.inputmethod.keyboard.internal.CustomThemeHelper.getActiveThemeColors(this).isDark;
         if (isDark) {
             setTheme(R.style.platformActivityThemeDark);
         } else {

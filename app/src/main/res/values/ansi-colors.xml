@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ansi_dark_black">#282828</color>
+    <color name="ansi_dark_red">#cc241d</color>
+    <color name="ansi_dark_green">#98971a</color>
+    <color name="ansi_dark_yellow">#d79921</color>
+    <color name="ansi_dark_blue">#458588</color>
+    <color name="ansi_dark_magenta">#b16286</color>
+    <color name="ansi_dark_cyan">#689d6a</color>
+    <color name="ansi_dark_white">#a89984</color>
+    <color name="ansi_dark_bright_black">#928374</color>
+    <color name="ansi_dark_bright_red">#fb4934</color>
+    <color name="ansi_dark_bright_green">#b8bb26</color>
+    <color name="ansi_dark_bright_yellow">#fabd2f</color>
+    <color name="ansi_dark_bright_blue">#83a598</color>
+    <color name="ansi_dark_bright_magenta">#d3869b</color>
+    <color name="ansi_dark_bright_cyan">#8ec07c</color>
+    <color name="ansi_dark_bright_white">#ebdbb2</color>
+    <color name="ansi_light_black">#fbf1c7</color>
+    <color name="ansi_light_red">#cc241d</color>
+    <color name="ansi_light_green">#98971a</color>
+    <color name="ansi_light_yellow">#d79921</color>
+    <color name="ansi_light_blue">#458588</color>
+    <color name="ansi_light_magenta">#b16286</color>
+    <color name="ansi_light_cyan">#689d6a</color>
+    <color name="ansi_light_white">#7c6f64</color>
+    <color name="ansi_light_bright_black">#928374</color>
+    <color name="ansi_light_bright_red">#9d0006</color>
+    <color name="ansi_light_bright_green">#79740e</color>
+    <color name="ansi_light_bright_yellow">#b57614</color>
+    <color name="ansi_light_bright_blue">#076678</color>
+    <color name="ansi_light_bright_magenta">#8f3f71</color>
+    <color name="ansi_light_bright_cyan">#427b58</color>
+    <color name="ansi_light_bright_white">#3c3836</color>
+</resources>

@@ -237,6 +237,7 @@ public class KeyboardView extends View {
                 & Configuration.UI_MODE_NIGHT_MASK;
         if (themeId == mLastThemeId && currentNightMode == mLastNightMode
                 && !KeyboardTheme.isMaterialYou(themeId)
+                && themeId != KeyboardTheme.THEME_ID_CUSTOM
                 && (!KeyboardTheme.isDynamicTheme(themeId) || mCustomColors != null)) {
             return;
         }
@@ -624,6 +625,7 @@ public class KeyboardView extends View {
 
         // Draw key icon.
         if (label == null && icon != null) {
+            if (mIsCustomTheme) icon.mutate().setTint(mCustomColors.functionalKeyTextColor);
             final int iconWidth;
             if (key.getCode() == Constants.CODE_SPACE && icon instanceof NinePatchDrawable) {
                 iconWidth = (int)(keyWidth * mSpacebarIconWidthRatio);

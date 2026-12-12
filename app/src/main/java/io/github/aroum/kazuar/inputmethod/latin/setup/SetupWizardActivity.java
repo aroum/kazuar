@@ -347,6 +347,20 @@ public final class SetupWizardActivity extends androidx.appcompat.app.AppCompatA
         }
     }
 
+    private Runnable mStopThemeStyling;
+
+    @Override protected void onStart() {
+        super.onStart();
+        mStopThemeStyling = io.github.aroum.kazuar.inputmethod.latin.settings.FontViewStyler.watch(
+                getWindow().getDecorView());
+    }
+
+    @Override protected void onStop() {
+        if (mStopThemeStyling != null) mStopThemeStyling.run();
+        mStopThemeStyling = null;
+        super.onStop();
+    }
+
     @Override
     protected void onResume() {
         super.onResume();

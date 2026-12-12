@@ -1,6 +1,6 @@
 package io.github.aroum.kazuar.inputmethod.latin.settings;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import io.github.aroum.kazuar.inputmethod.latin.settings.ThemeDialogBuilder;
 import androidx.appcompat.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -228,7 +228,7 @@ public final class DoubleTapSettingsFragment extends SubScreenFragment {
         final Context context = getActivity();
         if (context == null) return;
 
-        final AlertDialog.Builder builder = new MaterialAlertDialogBuilder(context);
+        final AlertDialog.Builder builder = new ThemeDialogBuilder(context);
         builder.setTitle(index == -1 
             ? R.string.pref_double_tap_rule_add_dialog_title
             : R.string.pref_double_tap_rule_edit_dialog_title);
@@ -308,7 +308,7 @@ public final class DoubleTapSettingsFragment extends SubScreenFragment {
     private void showResetConfirmDialog() {
         final Context context = getActivity();
         if (context == null) return;
-        new MaterialAlertDialogBuilder(context)
+        new ThemeDialogBuilder(context)
                 .setTitle(R.string.pref_reset_to_default)
                 .setMessage(R.string.pref_reset_to_default_confirm)
                 .setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {

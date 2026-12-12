@@ -16,7 +16,7 @@
 
 package io.github.aroum.kazuar.inputmethod.latin.settings;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import io.github.aroum.kazuar.inputmethod.latin.settings.ThemeDialogBuilder;
 import static io.github.aroum.kazuar.inputmethod.latin.settings.PreferenceHostActivity.getSettingsActionBar;
 
 import androidx.appcompat.app.ActionBar;
@@ -247,7 +247,7 @@ public final class CustomInputStyleSettingsFragment extends CompatPreferenceFrag
 
     private AlertDialog createDialog() {
         final String imeId = mRichImm.getInputMethodIdOfThisIme();
-        final AlertDialog.Builder builder = new MaterialAlertDialogBuilder(
+        final AlertDialog.Builder builder = new ThemeDialogBuilder(
                 getActivity());
         builder.setTitle(R.string.custom_input_styles_title)
                 .setMessage(R.string.custom_input_style_note_message)

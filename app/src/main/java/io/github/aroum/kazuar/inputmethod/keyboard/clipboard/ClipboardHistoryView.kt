@@ -164,7 +164,7 @@ class ClipboardHistoryView @JvmOverloads constructor(
 
         placeholderView.apply {
             typeface = CustomFontStore.resolve(context, params.mTypeface)
-            setTextColor(params.mTextColor)
+            setTextColor(customColors?.keyTextColor ?: params.mTextColor)
             setTextSize(TypedValue.COMPLEX_UNIT_PX, params.mLabelSize.toFloat() * 2)
         }
         clipboardRecyclerView.apply {

@@ -1,47 +1,23 @@
-# Custom Theme JSON Format
+# ANSI theme JSON
 
-This document describes the JSON structure for creating custom keyboard themes. Both light and dark modes are specified in a single JSON file.
-
-## JSON Schema
+Kazuar accepts the same JSON theme files as Droidulator: an optional `name` and at least one `dark` or `light` object. Each mode contains exactly 16 ANSI slots. Colors must be `#RRGGBB` strings.
 
 ```json
 {
-  "theme_name": "My Custom Theme",
-  "light": {
-    "keyboard_background": "#fbf1c7",
-    "key_background": "#ebdbb2",
-    "key_background_pressed": "#d5c4a1",
-    "key_text_color": "#3c3836",
-    "functional_key_background": "#d5c4a1",
-    "functional_key_background_pressed": "#bdae93",
-    "functional_key_text_color": "#3c3836",
-    "key_hint_color": "#928374",
-    "key_border_color": "#a89984"
-  },
+  "name": "My theme",
   "dark": {
-    "keyboard_background": "#282828",
-    "key_background": "#3c3836",
-    "key_background_pressed": "#504945",
-    "key_text_color": "#ebdbb2",
-    "functional_key_background": "#504945",
-    "functional_key_background_pressed": "#665c54",
-    "functional_key_text_color": "#ebdbb2",
-    "key_hint_color": "#928374",
-    "key_border_color": "#7c6f64"
+    "black": "#282828", "red": "#cc241d", "green": "#98971a", "yellow": "#d79921",
+    "blue": "#458588", "magenta": "#b16286", "cyan": "#689d6a", "white": "#a89984",
+    "bright_black": "#928374", "bright_red": "#fb4934", "bright_green": "#b8bb26", "bright_yellow": "#fabd2f",
+    "bright_blue": "#83a598", "bright_magenta": "#d3869b", "bright_cyan": "#8ec07c", "bright_white": "#ebdbb2"
   }
 }
 ```
 
-## Attribute Explanations
+See the complete [Gruvbox day/night example](samples/theme_sample.json). Import through **Themes & Appearance → Load theme from file**. Both modes follow the system's day/night setting; a single supplied mode is used in either system mode. The import limit is 32 KiB. The former role-based format is no longer supported.
 
-| Attribute                           | Description                                                                                     |
-| :---------------------------------- | :---------------------------------------------------------------------------------------------- |
-| `keyboard_background`               | The background color of the keyboard panel.                                                     |
-| `key_background`                    | The background color of regular keys in their normal state.                                     |
-| `key_background_pressed`            | The background color of regular keys when pressed.                                              |
-| `key_text_color`                    | The text color of regular key labels.                                                           |
-| `functional_key_background`         | The background color of functional keys (Shift, Backspace, Space, Enter) in their normal state. |
-| `functional_key_background_pressed` | The background color of functional keys when pressed.                                           |
-| `functional_key_text_color`         | The text color of functional key labels.                                                        |
-| `key_hint_color`                    | The text color of key hints (character popups or long-press hints).                             |
-| `key_border_color`                  | The border color of keys (only visible if "Key borders" is enabled in settings).                |
+`black` and `bright_white` define the background/foreground endpoints. Surface, pressed, border and secondary text tones are derived from them using component-wise neutral ramps. These ramps preserve the existing warm Gruvbox grays exactly. `blue` colors keyboard hints, `bright_yellow` colors secondary-letter hints, `bright_blue` colors menu accents, `bright_red` colors errors, and `bright_green` colors positive/autocorrection accents.
+
+The active palette applies to keyboard text and key surfaces, suggestions, incognito/clipboard/voice controls, clipboard contents and pin icons, settings text, switches, toolbar/menu icons and dialogs. Incognito and clipboard icons are vector masks tinted with the palette foreground rather than precolored bitmaps. Fonts and their import/export behavior are independent of themes.
+
+Settings backups and full backups include the imported ANSI JSON. Invalid palettes are rejected before applying imported settings. Built-in Gruvbox remains the default; regression tests cover its existing light and dark colors.

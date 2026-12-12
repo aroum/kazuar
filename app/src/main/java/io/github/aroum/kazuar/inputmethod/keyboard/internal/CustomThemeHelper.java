@@ -2,7 +2,6 @@ package io.github.aroum.kazuar.inputmethod.keyboard.internal;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.graphics.Color;
 import android.util.Log;
 import io.github.aroum.kazuar.inputmethod.keyboard.KeyboardTheme;
 import io.github.aroum.kazuar.inputmethod.latin.utils.DeviceProtectedUtils;
@@ -26,6 +25,9 @@ public class CustomThemeHelper {
         public int keyHintColor;
         public int keyDoubleTapHintColor;
         public int keyBorderColor;
+        public boolean isDark;
+        public int menuBackground, menuSurface, menuText, menuSecondaryText, menuAccent;
+        public int menuSelection, menuOutline, menuError, menuOnAccent, menuPositive;
     }
 
     public static synchronized void clearCache() {
@@ -34,23 +36,52 @@ public class CustomThemeHelper {
         sCachedColors = null;
     }
 
-    /**
-     * Returns the programmatic palette for the currently selected theme, or {@code null} when the
-     * selected theme is rendered from regular resources.
-     */
+    private static JSONObject sBuiltIn;
+    private static ThemeColors sBuiltInDark, sBuiltInLight;
+
     public static ThemeColors getActiveThemeColors(Context context) {
         final KeyboardTheme theme = KeyboardTheme.getKeyboardTheme(context);
-        if (theme == null) {
-            return null;
-        }
         final int themeId = theme.mThemeId;
         if (themeId == KeyboardTheme.THEME_ID_CUSTOM) {
-            return getCustomThemeColors(context);
+            ThemeColors custom = getCustomThemeColors(context);
+            if (custom != null) return custom;
         }
         if (KeyboardTheme.isMaterialYou(themeId)) {
-            return MaterialYouThemeHelper.getThemeColors(context, themeId);
+            ThemeColors colors = MaterialYouThemeHelper.getThemeColors(context, themeId);
+            colors.isDark = MaterialYouThemeHelper.isDark(context, themeId);
+            colors.menuBackground = colors.keyboardBackground;
+            colors.menuSurface = colors.keyBackground;
+            colors.menuText = colors.keyTextColor;
+            colors.menuSecondaryText = colors.keyHintColor;
+            colors.menuAccent = colors.keyDoubleTapHintColor;
+            colors.menuSelection = colors.functionalKeyBackground;
+            colors.menuOutline = colors.keyBorderColor;
+            colors.menuError = colors.keyDoubleTapHintColor;
+            colors.menuPositive = colors.keyDoubleTapHintColor;
+            colors.menuOnAccent = colors.menuBackground;
+            return colors;
         }
-        return null;
+        boolean dark = MaterialYouThemeHelper.isDark(context, themeId);
+        try { return builtInColors(context, dark); }
+        catch (Exception failure) { throw new IllegalStateException("Invalid built-in ANSI theme", failure); }
+    }
+
+    private static synchronized ThemeColors builtInColors(Context context, boolean dark) throws Exception {
+        ThemeColors cached = dark ? sBuiltInDark : sBuiltInLight;
+        if (cached != null) return cached;
+        ThemeColors colors = AnsiThemePalette.select(builtIn(context), dark).resolve();
+        if (dark) sBuiltInDark = colors; else sBuiltInLight = colors;
+        return colors;
+    }
+
+    private static synchronized JSONObject builtIn(Context context) throws Exception {
+        if (sBuiltIn == null) {
+            try (java.io.InputStream input = context.getResources().openRawResource(
+                    io.github.aroum.kazuar.inputmethod.latin.R.raw.gruvbox_ansi)) {
+                sBuiltIn = AnsiThemePalette.validate(new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+            }
+        }
+        return sBuiltIn;
     }
 
     public static synchronized ThemeColors getCustomThemeColors(Context context) {
@@ -71,25 +102,8 @@ public class CustomThemeHelper {
         }
 
         try {
-            JSONObject obj = new JSONObject(themeJson);
-            String modeKey = isDark ? "dark" : "light";
-            if (!obj.has(modeKey)) return null;
-            JSONObject modeObj = obj.getJSONObject(modeKey);
-            ThemeColors colors = new ThemeColors();
-            colors.keyboardBackground = Color.parseColor(modeObj.getString("keyboard_background"));
-            colors.keyBackground = Color.parseColor(modeObj.getString("key_background"));
-            colors.keyBackgroundPressed = Color.parseColor(modeObj.getString("key_background_pressed"));
-            colors.keyTextColor = Color.parseColor(modeObj.getString("key_text_color"));
-            colors.functionalKeyBackground = Color.parseColor(modeObj.getString("functional_key_background"));
-            colors.functionalKeyBackgroundPressed = Color.parseColor(modeObj.getString("functional_key_background_pressed"));
-            colors.functionalKeyTextColor = Color.parseColor(modeObj.getString("functional_key_text_color"));
-            colors.keyHintColor = Color.parseColor(modeObj.getString("key_hint_color"));
-            if (modeObj.has("key_double_tap_hint_color")) {
-                colors.keyDoubleTapHintColor = Color.parseColor(modeObj.getString("key_double_tap_hint_color"));
-            } else {
-                colors.keyDoubleTapHintColor = colors.keyHintColor;
-            }
-            colors.keyBorderColor = Color.parseColor(modeObj.getString("key_border_color"));
+            JSONObject obj = AnsiThemePalette.validate(themeJson);
+            ThemeColors colors = AnsiThemePalette.select(obj, isDark).resolve();
 
             sCachedThemeJson = themeJson;
             sCachedIsDark = isDark;

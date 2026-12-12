@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item type="id" name="theme_dialog_root" />
+    <item type="id" name="theme_palette_key" />
+</resources>

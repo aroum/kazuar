@@ -84,7 +84,7 @@ public class CompatPreferenceFragment extends PreferenceFragmentCompat {
         private Runnable stopFontStyling;
         @Override public void onStart() {
             super.onStart();
-            stopFontStyling = FontViewStyler.watch(requireDialog().getWindow().getDecorView());
+            stopFontStyling = FontViewStyler.watchDialog(requireDialog().getWindow().getDecorView());
         }
         @Override public void onStop() {
             if (stopFontStyling != null) stopFontStyling.run();
@@ -97,7 +97,7 @@ public class CompatPreferenceFragment extends PreferenceFragmentCompat {
         private Runnable stopFontStyling;
         @Override public void onStart() {
             super.onStart();
-            stopFontStyling = FontViewStyler.watch(requireDialog().getWindow().getDecorView());
+            stopFontStyling = FontViewStyler.watchDialog(requireDialog().getWindow().getDecorView());
         }
         @Override public void onStop() {
             if (stopFontStyling != null) stopFontStyling.run();
@@ -110,7 +110,7 @@ public class CompatPreferenceFragment extends PreferenceFragmentCompat {
         private Runnable stopFontStyling;
         @Override public void onStart() {
             super.onStart();
-            stopFontStyling = FontViewStyler.watch(requireDialog().getWindow().getDecorView());
+            stopFontStyling = FontViewStyler.watchDialog(requireDialog().getWindow().getDecorView());
         }
         @Override public void onStop() {
             if (stopFontStyling != null) stopFontStyling.run();

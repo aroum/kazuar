@@ -10,11 +10,18 @@ import io.github.aroum.kazuar.inputmethod.latin.R
 /** Retain each view's original family/style so selecting System restores the themed appearance. */
 object FontViewStyler {
     /** Used by dialog lists, whose rows are attached after the dialog itself is shown. */
+    @JvmStatic fun watchDialog(root: View): Runnable {
+        root.setTag(R.id.theme_dialog_root, true)
+        return watch(root)
+    }
+
     @JvmStatic fun watch(root: View): Runnable {
+        val stopPalette = ThemeViewStyler.watch(root)
         val listener = android.view.ViewTreeObserver.OnGlobalLayoutListener { apply(root) }
         root.viewTreeObserver.addOnGlobalLayoutListener(listener)
         apply(root)
         return Runnable {
+            stopPalette.run()
             if (root.viewTreeObserver.isAlive) root.viewTreeObserver.removeOnGlobalLayoutListener(listener)
         }
     }

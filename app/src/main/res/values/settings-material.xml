@@ -2,30 +2,30 @@
 <resources>
     <style name="KazuarSettingsThemeLight" parent="Theme.Material3Expressive.Light.NoActionBar">
         <item name="preferenceTheme">@style/PreferenceThemeOverlay</item>
-        <item name="colorPrimary">#076678</item>
-        <item name="colorOnPrimary">#FBF1C7</item>
-        <item name="colorSurface">#FBF1C7</item>
-        <item name="colorSurfaceContainerHigh">#EBDBB2</item>
-        <item name="colorOnSurface">#3C3836</item>
-        <item name="colorOnSurfaceVariant">#665C54</item>
-        <item name="colorOutline">#7C6F64</item>
-        <item name="colorSecondaryContainer">#D5C4A1</item>
-        <item name="colorOnSecondaryContainer">#3C3836</item>
+        <item name="colorPrimary">@color/ansi_light_bright_blue</item>
+        <item name="colorOnPrimary">@color/ansi_light_black</item>
+        <item name="colorSurface">@color/ansi_light_black</item>
+        <item name="colorSurfaceContainerHigh">@color/ansi_light_black</item>
+        <item name="colorOnSurface">@color/ansi_light_bright_white</item>
+        <item name="colorOnSurfaceVariant">@color/ansi_light_white</item>
+        <item name="colorOutline">@color/ansi_light_white</item>
+        <item name="colorSecondaryContainer">@color/ansi_light_bright_black</item>
+        <item name="colorOnSecondaryContainer">@color/ansi_light_bright_white</item>
         <item name="android:windowBackground">?attr/colorSurface</item>
         <item name="android:textColorPrimary">?attr/colorOnSurface</item>
         <item name="android:textColorSecondary">?attr/colorOnSurfaceVariant</item>
     </style>
     <style name="KazuarSettingsThemeDark" parent="Theme.Material3Expressive.Dark.NoActionBar">
         <item name="preferenceTheme">@style/PreferenceThemeOverlay</item>
-        <item name="colorPrimary">#83A598</item>
-        <item name="colorOnPrimary">#282828</item>
-        <item name="colorSurface">#282828</item>
-        <item name="colorSurfaceContainerHigh">#3C3836</item>
-        <item name="colorOnSurface">#EBDBB2</item>
-        <item name="colorOnSurfaceVariant">#BDAE93</item>
-        <item name="colorOutline">#A89984</item>
-        <item name="colorSecondaryContainer">#504945</item>
-        <item name="colorOnSecondaryContainer">#EBDBB2</item>
+        <item name="colorPrimary">@color/ansi_dark_bright_blue</item>
+        <item name="colorOnPrimary">@color/ansi_dark_black</item>
+        <item name="colorSurface">@color/ansi_dark_black</item>
+        <item name="colorSurfaceContainerHigh">@color/ansi_dark_black</item>
+        <item name="colorOnSurface">@color/ansi_dark_bright_white</item>
+        <item name="colorOnSurfaceVariant">@color/ansi_dark_white</item>
+        <item name="colorOutline">@color/ansi_dark_white</item>
+        <item name="colorSecondaryContainer">@color/ansi_dark_bright_black</item>
+        <item name="colorOnSecondaryContainer">@color/ansi_dark_bright_white</item>
         <item name="android:windowBackground">?attr/colorSurface</item>
         <item name="android:textColorPrimary">?attr/colorOnSurface</item>
         <item name="android:textColorSecondary">?attr/colorOnSurfaceVariant</item>

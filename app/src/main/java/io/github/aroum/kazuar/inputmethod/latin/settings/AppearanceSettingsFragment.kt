@@ -222,7 +222,7 @@ class AppearanceSettingsFragment : SubScreenFragment(), Preference.OnPreferenceC
         }
         findPreference<Preference>("pref_remove_font")?.setOnPreferenceClickListener {
             val fonts = CustomFontStore.entries(sharedPreferences)
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.font_remove)
+            io.github.aroum.kazuar.inputmethod.latin.settings.ThemeDialogBuilder(requireContext()).setTitle(R.string.font_remove)
                 .setItems(fonts.map { it.name }.toTypedArray()) { _, index ->
                     CustomFontStore.remove(sharedPreferences, fonts[index].id)
                     refreshFonts()
@@ -307,15 +307,15 @@ class AppearanceSettingsFragment : SubScreenFragment(), Preference.OnPreferenceC
 
     private fun handleLoadedFile(context: android.content.Context, uri: android.net.Uri) {
         val content = context.contentResolver.openInputStream(uri)?.use { inputStream ->
-            inputStream.bufferedReader(Charsets.UTF_8).readText()
+            BackupArchive.readBounded(inputStream, CustomLayoutStore.MAX_BYTES).toString(Charsets.UTF_8)
         } ?: throw Exception("Cannot open file stream")
 
         val trimmed = content.trim().removePrefix("\uFEFF").trim()
         if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
             try {
-                org.json.JSONObject(trimmed) // validate JSON
+                val theme = io.github.aroum.kazuar.inputmethod.keyboard.internal.AnsiThemePalette.validate(trimmed)
                 sharedPreferences.edit()
-                    .putString("pref_custom_theme_json", trimmed)
+                    .putString("pref_custom_theme_json", theme.toString())
                     .putString(Settings.PREF_THEME_FAMILY, KeyboardTheme.THEME_FAMILY_CUSTOM)
                     .apply()
 

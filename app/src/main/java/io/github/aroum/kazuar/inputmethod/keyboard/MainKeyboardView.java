@@ -860,7 +860,9 @@ public final class MainKeyboardView extends KeyboardView implements
         } else {
             paint.clearShadowLayer();
         }
-        paint.setColor(mLanguageOnSpacebarTextColor);
+        paint.setColor(KeyboardTheme.isDynamicTheme(KeyboardTheme.getKeyboardTheme(getContext()).mThemeId)
+                ? io.github.aroum.kazuar.inputmethod.keyboard.internal.CustomThemeHelper.getActiveThemeColors(getContext()).keyTextColor
+                : mLanguageOnSpacebarTextColor);
         paint.setAlpha(mLanguageOnSpacebarAnimAlpha);
         canvas.drawText(language, width / 2, baseline - descent, paint);
         paint.clearShadowLayer();

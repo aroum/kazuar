@@ -108,6 +108,9 @@ internal object BackupRepository {
         // All JSON and native write inputs are validated before touching live state.
         val settingsJson = entries["settings.json"]?.let { jsonObject(it) }
         val settingsValues = settingsJson?.let { BackupSettingsCodec.decode(it) }
+        (settingsValues?.get("pref_custom_theme_json") as? String)?.let {
+            io.github.aroum.kazuar.inputmethod.keyboard.internal.AnsiThemePalette.validate(it)
+        }
         val dictionary = entries["dictionary.json"]?.let { validateDictionary(jsonArray(it)) }
         val history = entries["history.json"]?.let { HistoryBackup.validate(jsonObject(it)) }
         val transaction = File.createTempFile("restore-", "", context.filesDir).also {

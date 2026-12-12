@@ -147,7 +147,7 @@ public final class SuggestionStripView extends RelativeLayout implements OnClick
             final View divider = inflater.inflate(R.layout.suggestion_divider, null);
             mDividerViews.add(divider);
             final TextView info = new TextView(context, null, R.attr.suggestionWordStyle);
-            info.setTextColor(Color.WHITE);
+            info.setTextColor(io.github.aroum.kazuar.inputmethod.keyboard.internal.CustomThemeHelper.getActiveThemeColors(context).keyTextColor);
             info.setTextSize(TypedValue.COMPLEX_UNIT_DIP, DEBUG_INFO_TEXT_SIZE_IN_DIP);
             mDebugInfoViews.add(info);
         }
@@ -169,21 +169,15 @@ public final class SuggestionStripView extends RelativeLayout implements OnClick
         final TypedArray keyboardAttr = context.obtainStyledAttributes(attrs,
                 R.styleable.Keyboard, defStyle, R.style.SuggestionStripView);
         final Drawable iconVoice = keyboardAttr.getDrawable(R.styleable.Keyboard_iconShortcutKey);
-        final Drawable iconIncognito = keyboardAttr.getDrawable(R.styleable.Keyboard_iconIncognitoKey);
-        Drawable iconClipboard = null;
-        try {
-            iconClipboard = keyboardAttr.getDrawable(R.styleable.Keyboard_iconClipboardNormalKey);
-        } catch (final Exception e) {
-            Log.w(TAG, "Failed to load clipboard icon", e);
-        }
         keyboardAttr.recycle();
         mVoiceKey.setImageDrawable(iconVoice);
         mVoiceKey.setOnClickListener(this);
-        mClipboardKey.setImageDrawable(iconClipboard);
+        mClipboardKey.setImageResource(R.drawable.ic_theme_clipboard);
         mClipboardKey.setOnClickListener(this);
         mClipboardKey.setOnLongClickListener(this);
 
-        mOtherKey.setImageDrawable(iconIncognito);
+        mOtherKey.setImageResource(R.drawable.ic_theme_incognito);
+        updatePalette();
     }
 
     /**
@@ -198,11 +192,7 @@ public final class SuggestionStripView extends RelativeLayout implements OnClick
     public void updateVisibility(final boolean shouldBeVisible, final boolean isFullscreenMode) {
         final int visibility = shouldBeVisible ? VISIBLE : (isFullscreenMode ? GONE : INVISIBLE);
         setVisibility(visibility);
-        final io.github.aroum.kazuar.inputmethod.keyboard.internal.CustomThemeHelper.ThemeColors customColors =
-                io.github.aroum.kazuar.inputmethod.keyboard.internal.CustomThemeHelper.getActiveThemeColors(getContext());
-        if (customColors != null) {
-            setBackgroundColor(customColors.keyboardBackground);
-        }
+        updatePalette();
         final SettingsValues currentSettingsValues = Settings.getInstance().getCurrent();
         if (currentSettingsValues == null) {
             return;
@@ -218,7 +208,24 @@ public final class SuggestionStripView extends RelativeLayout implements OnClick
         }
     }
 
+    public void updatePalette() {
+        final io.github.aroum.kazuar.inputmethod.keyboard.internal.CustomThemeHelper.ThemeColors colors =
+                io.github.aroum.kazuar.inputmethod.keyboard.internal.CustomThemeHelper.getActiveThemeColors(getContext());
+        setBackgroundColor(colors.keyboardBackground);
+        final android.content.res.ColorStateList tint = android.content.res.ColorStateList.valueOf(colors.keyTextColor);
+        mOtherKey.setImageTintList(tint);
+        mClipboardKey.setImageTintList(tint);
+        mVoiceKey.setImageTintList(tint);
+        mLayoutHelper.setThemeColors(colors);
+        for (TextView info : mDebugInfoViews) info.setTextColor(colors.keyTextColor);
+        final boolean dynamic = io.github.aroum.kazuar.inputmethod.keyboard.KeyboardTheme.isDynamicTheme(
+                io.github.aroum.kazuar.inputmethod.keyboard.KeyboardTheme.getKeyboardTheme(getContext()).mThemeId);
+        for (View divider : mDividerViews) divider.setBackgroundTintList(dynamic
+                ? android.content.res.ColorStateList.valueOf(colors.menuSelection) : null);
+    }
+
     public void setSuggestions(final SuggestedWords suggestedWords, final boolean isRtlLanguage) {
+        updatePalette();
         clear();
         mStripVisibilityGroup.setLayoutDirection(isRtlLanguage);
         mSuggestedWords = suggestedWords;

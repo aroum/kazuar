@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.aroum.kazuar.inputmethod.latin.settings;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import io.github.aroum.kazuar.inputmethod.latin.settings.ThemeDialogBuilder;
 import androidx.appcompat.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Context;
@@ -27,7 +27,7 @@ public class CompatDialogPreference extends androidx.preference.DialogPreference
 
     protected void showDialog(Bundle state) {
         if (dialog != null && dialog.isShowing()) return;
-        AlertDialog.Builder builder = new MaterialAlertDialogBuilder(getContext());
+        AlertDialog.Builder builder = new ThemeDialogBuilder(getContext());
         builder.setTitle(getDialogTitle());
         View view = onCreateDialogView();
         if (view != null) {

@@ -84,10 +84,10 @@ final class SuggestionStripLayoutHelper {
     private final ArrayList<View> mDividerViews;
     private final ArrayList<TextView> mDebugInfoViews;
 
-    private final int mColorValidTypedWord;
-    private final int mColorTypedWord;
-    private final int mColorAutoCorrect;
-    private final int mColorSuggested;
+    private int mColorValidTypedWord;
+    private int mColorTypedWord;
+    private int mColorAutoCorrect;
+    private int mColorSuggested;
     private final float mAlphaObsoleted;
     private final float mCenterSuggestionWeight;
     private final int mCenterPositionInStrip;
@@ -158,6 +158,14 @@ final class SuggestionStripLayoutHelper {
                 R.dimen.config_more_suggestions_bottom_gap);
         mMoreSuggestionsRowHeight = res.getDimensionPixelSize(
                 R.dimen.config_more_suggestions_row_height);
+    }
+
+    public void setThemeColors(io.github.aroum.kazuar.inputmethod.keyboard.internal.CustomThemeHelper.ThemeColors colors) {
+        mColorValidTypedWord = androidx.core.graphics.ColorUtils.setAlphaComponent(colors.keyTextColor, 217);
+        mColorTypedWord = mColorValidTypedWord;
+        mColorAutoCorrect = colors.isDark ? colors.keyTextColor : colors.menuPositive;
+        mColorSuggested = androidx.core.graphics.ColorUtils.setAlphaComponent(colors.keyTextColor, 179);
+        mMoreSuggestionsHint.mutate().setTint(mColorAutoCorrect);
     }
 
     public int getMaxMoreSuggestionsRow() {
