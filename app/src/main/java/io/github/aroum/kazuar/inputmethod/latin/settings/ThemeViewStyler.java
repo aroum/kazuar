@@ -49,9 +49,16 @@ public final class ThemeViewStyler {
     public static void attachPopupPalettes(View owner) {
         if (owner.getApplicationWindowToken() == null) return;
         for (View popup : android.view.inspector.WindowInspector.getGlobalWindowViews()) {
-            if (popup == owner || !owner.getApplicationWindowToken().equals(popup.getApplicationWindowToken())) continue;
+            if (popup == owner) continue;
             if (!(popup.getLayoutParams() instanceof android.view.WindowManager.LayoutParams)) continue;
-            int type = ((android.view.WindowManager.LayoutParams) popup.getLayoutParams()).type;
+            android.view.WindowManager.LayoutParams params =
+                    (android.view.WindowManager.LayoutParams) popup.getLayoutParams();
+            // WindowInspector includes roots before their first traversal attaches the view.
+            // At that point only LayoutParams.token identifies the containing window.
+            boolean owned = owner.getApplicationWindowToken().equals(popup.getApplicationWindowToken())
+                    || owner.getWindowToken() != null && owner.getWindowToken().equals(params.token);
+            if (!owned) continue;
+            int type = params.type;
             if (type != android.view.WindowManager.LayoutParams.TYPE_APPLICATION_PANEL
                     && type != android.view.WindowManager.LayoutParams.TYPE_APPLICATION_SUB_PANEL
                     && type != android.view.WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG) continue;
