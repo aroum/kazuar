@@ -115,6 +115,10 @@ android {
 
     testOptions {
         unitTests.includeAndroidResources = true
+        unitTests.all {
+            // Use Maven Central's canonical endpoint; repo1 rate-limits shared CI runners.
+            systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+        }
     }
 
     lint {
