@@ -93,9 +93,22 @@ jobs:
             app/build/reports/lint-results-debug.*
 
   shrunk-apk-runtime:
-    name: Test shrunk CI APK on 16 KiB Android
+    name: Test shrunk CI APK on Android API ${{ matrix.api }}
     needs: test
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 31
+            image: google_apis
+            page_size: 4096
+          - api: 35
+            image: google_apis_ps16k
+            page_size: 16384
+    env:
+      SYSTEM_IMAGE: system-images;android-${{ matrix.api }};${{ matrix.image }};x86_64
+      PAGE_SIZE: ${{ matrix.page_size }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -113,11 +126,11 @@ jobs:
         with:
           name: test-runner-apks-${{ github.sha }}
           path: runtime-tests
-      - name: Install 16 KiB Android emulator
+      - name: Install Android emulator
         run: |
-          sdkmanager 'emulator' 'system-images;android-35;google_apis_ps16k;x86_64'
+          sdkmanager 'emulator' "$SYSTEM_IMAGE"
           sudo chmod 666 /dev/kvm
-          echo no | avdmanager create avd --force --name kazuar16k --package 'system-images;android-35;google_apis_ps16k;x86_64'
+          echo no | avdmanager create avd --force --name kazuar-test --package "$SYSTEM_IMAGE"
       - name: Start emulator and install disposable test APKs
         id: runtime_setup
         timeout-minutes: 12
@@ -129,7 +142,7 @@ jobs:
           test "${#runner_apks[@]}" -eq 1
           unzip -Z1 "${host_apks[0]}" > runtime-host-entries.txt
           grep -qx 'lib/x86_64/libjni_latinime.so' runtime-host-entries.txt
-          "$ANDROID_HOME/emulator/emulator" -avd kazuar16k -memory 4096 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd kazuar-test -memory 4096 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
           timeout 240 adb wait-for-device
           for attempt in {1..120}; do
             if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == "1" ]]; then break; fi
@@ -137,14 +150,14 @@ jobs:
           done
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
           adb shell input keyevent 82
-          test "$(adb shell getconf PAGE_SIZE | tr -d '\r')" = "16384"
+          test "$(adb shell getconf PAGE_SIZE | tr -d '\r')" = "$PAGE_SIZE"
           adb install "${host_apks[0]}"
           adb install "${runner_apks[0]}"
           # Match a real installed keyboard. BOOT_COMPLETED can be deferred until
           # first launch; its receiver stops a process when Kazuar is not current.
           adb shell ime enable io.github.aroum.kazuar.inputmethod.latin/.LatinIME
           adb shell ime set io.github.aroum.kazuar.inputmethod.latin/.LatinIME
-          adb shell am wait-for-broadcast-idle
+          if [[ "$PAGE_SIZE" == 16384 ]]; then adb shell am wait-for-broadcast-idle; fi
       - name: Test packaged resources, layouts and settings
         timeout-minutes: 3
         run: |
@@ -170,7 +183,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: shrunk-apk-runtime-${{ github.sha }}
+          name: shrunk-apk-runtime-api${{ matrix.api }}-${{ github.sha }}
           path: |
             instrumentation.txt
             font-instrumentation.txt

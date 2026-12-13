@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.aroum.kazuar.inputmethod.latin.settings;
 
+import io.github.aroum.android.common.BackupStreams;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.XmlResourceParser;
-import android.system.Os;
-import android.system.OsConstants;
 import android.text.InputType;
 import android.view.ContextThemeWrapper;
 import android.view.inputmethod.EditorInfo;
@@ -36,13 +35,12 @@ import static org.junit.Assert.*;
 public class ShrunkApkSmokeTest {
     private Context context() { return InstrumentationRegistry.getInstrumentation().getTargetContext(); }
 
-    @Test public void dynamicResourcesHaveRealPayloadsOn16KiBAndroid() throws Exception {
-        assertEquals(16384L, Os.sysconf(OsConstants._SC_PAGESIZE));
+    @Test public void dynamicResourcesHaveRealPayloads() throws Exception {
         System.loadLibrary("jni_latinime");
         JSONArray entries;
         try (InputStream input = InstrumentationRegistry.getInstrumentation().getContext()
                 .getAssets().open("resources.json")) {
-            entries = new JSONArray(new String(input.readAllBytes(), StandardCharsets.UTF_8));
+            entries = new JSONArray(new String(BackupStreams.readBounded(input, 1024 * 1024), StandardCharsets.UTF_8));
         }
         assertTrue(entries.length() > 100);
         Context context = context();

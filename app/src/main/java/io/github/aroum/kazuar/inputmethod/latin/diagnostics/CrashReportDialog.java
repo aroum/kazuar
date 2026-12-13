@@ -5,7 +5,6 @@ import io.github.aroum.kazuar.inputmethod.latin.settings.ThemeDialogBuilder;
 import androidx.appcompat.app.AlertDialog;
 import android.app.Dialog;
 import android.content.ClipData;
-import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -62,7 +61,8 @@ public final class CrashReportDialog extends DialogFragment {
                     if (clipboard == null) return;
                     ClipData clip = ClipData.newPlainText(getString(R.string.crash_report_title), report);
                     PersistableBundle flags = new PersistableBundle();
-                    flags.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true);
+                    // Use the clipboard sensitivity key on Android 12 as well.
+                    flags.putBoolean("android.content.extra.IS_SENSITIVE", true);
                     clip.getDescription().setExtras(flags);
                     clipboard.setPrimaryClip(clip);
                     Toast.makeText(activity, R.string.crash_report_copied, Toast.LENGTH_SHORT).show();

@@ -22,7 +22,7 @@ android {
 
     defaultConfig {
         applicationId "io.github.aroum.kazuar.inputmethod.latin"
-        minSdkVersion 33
+        minSdkVersion 31
         targetSdkVersion 34
         externalNativeBuild {
             cmake { arguments '-DANDROID_STL=c++_static' }

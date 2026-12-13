@@ -23,7 +23,7 @@ class CustomFontTest {
         val context = instrumentation.targetContext
         val prefs = DeviceProtectedUtils.getSharedPreferences(context)
         val original = prefs.all
-        val bytes = instrumentation.context.assets.open("pua-test.ttf").use { it.readAllBytes() }
+        val bytes = instrumentation.context.assets.open("pua-test.ttf").use { it.readBytes() }
         var prepared: Map<String, Any>? = null
         try {
             CustomFontStore.importFont(context, prefs, ByteArrayInputStream(bytes), "PUA test.ttf")
@@ -49,7 +49,7 @@ class CustomFontTest {
             assertEquals(selected, prefs.getString(CustomFontStore.PREF_FONT, null))
             FileInputStream(File(context.createDeviceProtectedStorageContext().filesDir,
                 "custom-fonts/$selected")).use { restored ->
-                assertArrayEquals(bytes, restored.readAllBytes())
+                assertArrayEquals(bytes, restored.readBytes())
             }
             instrumentation.runOnMainSync {
                 val view = TextView(context)

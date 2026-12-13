@@ -32,7 +32,7 @@ jobs:
           set -euo pipefail
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
-          grep -qx "sdkVersion:'33'" "$RUNNER_TEMP/apk-badging.txt"
+          grep -qx "sdkVersion:'31'" "$RUNNER_TEMP/apk-badging.txt"
           python3 tools/check-apk-page-alignment.py --zipalign "$tools/zipalign" "$APK"
       - name: Name the debug APK
         env:

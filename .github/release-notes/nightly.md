@@ -1,6 +1,6 @@
-## Android 13 and newer
+## Android 12 and newer
 
-Kazuar now requires **Android 13+ (API 33)**. Android 12 and older are no longer supported. The keyboard and interface support English and Russian.
+Kazuar requires **Android 12+ (API 31)**. The keyboard and interface support English and Russian.
 
 ## Important: signing certificate and backup migration
 

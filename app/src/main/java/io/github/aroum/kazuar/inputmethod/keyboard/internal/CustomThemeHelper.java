@@ -1,5 +1,6 @@
 package io.github.aroum.kazuar.inputmethod.keyboard.internal;
 
+import io.github.aroum.android.common.BackupStreams;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Log;
@@ -78,7 +79,8 @@ public class CustomThemeHelper {
         if (sBuiltIn == null) {
             try (java.io.InputStream input = context.getResources().openRawResource(
                     io.github.aroum.kazuar.inputmethod.latin.R.raw.gruvbox_ansi)) {
-                sBuiltIn = AnsiThemePalette.validate(new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+                sBuiltIn = AnsiThemePalette.validate(new String(BackupStreams.readBounded(input, 64 * 1024),
+                        java.nio.charset.StandardCharsets.UTF_8));
             }
         }
         return sBuiltIn;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.aroum.kazuar.inputmethod.latin.diagnostics;
 
+import io.github.aroum.android.common.BackupStreams;
 import android.app.ActivityManager;
 import android.app.ApplicationExitInfo;
 import android.content.Context;
@@ -119,8 +120,7 @@ public final class CrashReporter {
             AtomicFile file = file(context);
             if (file.getBaseFile().length() > 65536) return null;
             try (java.io.FileInputStream input = file.openRead()) {
-                byte[] bytes = input.readNBytes(65537);
-                if (bytes.length > 65536) return null;
+                byte[] bytes = BackupStreams.readBounded(input, 65536);
                 return new JSONObject(new String(bytes, StandardCharsets.UTF_8));
             }
         } catch (Exception ignored) { return null; }
