@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.aroum.kazuar.inputmethod.latin.settings
 
+import android.content.Intent
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.widget.TextView
+import androidx.preference.CheckBoxPreference
+import androidx.preference.PreferenceGroupAdapter
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.aroum.android.common.BackupStreams
@@ -19,6 +23,53 @@ import java.io.FileInputStream
 
 @RunWith(AndroidJUnit4::class)
 class CustomFontTest {
+    @Test fun animationMenuRetainsTheFontAfterTogglingItsDependency() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val prefs = DeviceProtectedUtils.getSharedPreferences(context)
+        val original = prefs.all
+        val toggleKey = "pref_has_custom_key_preview_animation_params"
+        val dependentKey = "pref_key_preview_show_up_start_x_scale"
+        prefs.edit().putString(CustomFontStore.PREF_FONT, CustomFontStore.MONOSPACE)
+            .putBoolean(toggleKey, false).commit()
+        val intent = Intent(context, SettingsActivity::class.java)
+            .putExtra(PreferenceHostActivity.EXTRA_SHOW_FRAGMENT, AppearanceSettingsFragment::class.java.name)
+        try {
+            ActivityScenario.launch<SettingsActivity>(intent).use { scenario ->
+                fun row(key: String, action: (TextView) -> Unit) {
+                    var position = -1
+                    scenario.onActivity { activity ->
+                        val fragment = activity.supportFragmentManager.fragments.filterIsInstance<AppearanceSettingsFragment>().single()
+                        val list = fragment.listView
+                        position = (list.adapter as PreferenceGroupAdapter).getPreferenceAdapterPosition(key)
+                        assertTrue("Missing preference $key", position >= 0)
+                        list.scrollToPosition(position)
+                    }
+                    instrumentation.waitForIdleSync()
+                    scenario.onActivity { activity ->
+                        val fragment = activity.supportFragmentManager.fragments.filterIsInstance<AppearanceSettingsFragment>().single()
+                        val holder = fragment.listView.findViewHolderForAdapterPosition(position)
+                        val title = requireNotNull(holder?.itemView?.findViewById<TextView>(android.R.id.title))
+                        assertEquals(key, Typeface.create(Typeface.MONOSPACE, title.typeface.style), title.typeface)
+                        action(title)
+                    }
+                }
+                row(dependentKey) { assertFalse(it.isEnabled) }
+                row(toggleKey) {}
+                scenario.onActivity { activity ->
+                    val fragment = activity.supportFragmentManager.fragments.filterIsInstance<AppearanceSettingsFragment>().single()
+                    val toggle = fragment.findPreference<CheckBoxPreference>(toggleKey)!!
+                    assertFalse(toggle.isChecked)
+                    toggle.performClick()
+                }
+                row(dependentKey) { assertTrue(it.isEnabled) }
+                row(toggleKey) {}
+            }
+        } finally {
+            BackupRepository.writePreferences(prefs, original, clear = true)
+        }
+    }
+
     @Test fun nerdFontGlyphsAndSelectionSurvivePortableRestore() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext

@@ -166,14 +166,14 @@ jobs:
             io.github.aroum.kazuar.inputmethod.latin.test/androidx.test.runner.AndroidJUnitRunner | tee instrumentation.txt
           grep -q '^OK (3 tests)' instrumentation.txt
           ! grep -Eq 'FAILURES|INSTRUMENTATION_FAILED|shortMsg=' instrumentation.txt
-      - name: Test Nerd Font glyphs, import and portable restore
+      - name: Test menu fonts, Nerd Font import and portable restore
         if: ${{ !cancelled() && steps.runtime_setup.outcome == 'success' }}
         timeout-minutes: 3
         run: |
           adb shell am instrument -w -r \
             -e class io.github.aroum.kazuar.inputmethod.latin.settings.CustomFontTest \
             io.github.aroum.kazuar.inputmethod.latin.test/androidx.test.runner.AndroidJUnitRunner | tee font-instrumentation.txt
-          grep -q '^OK (1 test)' font-instrumentation.txt
+          grep -q '^OK (2 tests)' font-instrumentation.txt
           ! grep -Eq 'FAILURES|INSTRUMENTATION_FAILED|shortMsg=' font-instrumentation.txt
       - name: Collect runtime logs and stop emulator
         if: always()

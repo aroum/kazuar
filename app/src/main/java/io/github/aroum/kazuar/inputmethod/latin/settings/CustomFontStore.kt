@@ -184,22 +184,29 @@ object CustomFontStore {
         return bytes
     }
 
-    @JvmStatic @Synchronized fun resolve(context: Context, fallback: Typeface): Typeface {
+    @JvmStatic fun resolve(context: Context, fallback: Typeface): Typeface =
+        withStyle(selectedTypeface(context), fallback)
+
+    internal fun withStyle(selected: Typeface?, fallback: Typeface): Typeface = when {
+        selected == null -> fallback
+        fallback.style == Typeface.NORMAL -> selected
+        else -> Typeface.create(selected, fallback.style)
+    }
+
+    @Synchronized internal fun selectedTypeface(context: Context): Typeface? {
         val prefs = DeviceProtectedUtils.getSharedPreferences(context)
         val selected = prefs.getString(PREF_FONT, SYSTEM) ?: SYSTEM
-        if (selected == SYSTEM) return fallback
-        val base = if (selected == MONOSPACE) Typeface.MONOSPACE else {
-            cache.get(selected) ?: if (selected in failures) return fallback else try {
-                require(entries(prefs).any { it.id == selected }) { "Font is not imported" }
-                read(context, selected)
-                build(File(directory(context), selected)).also { cache.put(selected, it) }
-            } catch (failure: Exception) {
-                failures.add(selected)
-                Log.w("CustomFontStore", "Cannot load selected font; using system font", failure)
-                return fallback
-            }
+        if (selected == SYSTEM) return null
+        if (selected == MONOSPACE) return Typeface.MONOSPACE
+        return cache.get(selected) ?: if (selected in failures) null else try {
+            require(entries(prefs).any { it.id == selected }) { "Font is not imported" }
+            read(context, selected)
+            build(File(directory(context), selected)).also { cache.put(selected, it) }
+        } catch (failure: Exception) {
+            failures.add(selected)
+            Log.w("CustomFontStore", "Cannot load selected font; using system font", failure)
+            null
         }
-        return if (fallback.style == Typeface.NORMAL) base else Typeface.create(base, fallback.style)
     }
 
     /** Embedded in settings JSON so both settings-only and full backups remain portable. */

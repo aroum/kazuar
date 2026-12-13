@@ -3,7 +3,9 @@ package io.github.aroum.kazuar.inputmethod.latin.settings
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Typeface
 import android.view.ContextThemeWrapper
+import android.widget.CheckBox
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -63,6 +65,35 @@ class ThemeViewStylerTest {
         selectTheme("#ab3456")
         ThemeViewStyler.apply(root)
         assertEquals(Color.parseColor("#ab3456"), icon.imageTintList!!.defaultColor)
+    }
+
+    @Test fun menuRowsKeepTheSelectedFontAfterARebindWithoutLayout() {
+        val themed = ContextThemeWrapper(context, R.style.platformActivityThemeDark)
+        val menu = LinearLayout(themed)
+        val heading = TextView(themed).apply { typeface = Typeface.DEFAULT_BOLD }
+        val toggle = CheckBox(themed).apply { typeface = Typeface.SERIF }
+        val dependent = TextView(themed).apply { isEnabled = false }
+        menu.addView(heading)
+        menu.addView(toggle)
+        menu.addView(dependent)
+        val prefs = DeviceProtectedUtils.getSharedPreferences(themed)
+        prefs.edit().putString(CustomFontStore.PREF_FONT, CustomFontStore.MONOSPACE).commit()
+        val stop = FontViewStyler.watch(menu)
+        try {
+            // Simulate preference binding or a delayed text appearance applying its own font.
+            toggle.typeface = Typeface.SERIF
+            dependent.typeface = Typeface.SANS_SERIF
+            menu.viewTreeObserver.dispatchOnPreDraw()
+            assertEquals(Typeface.MONOSPACE, toggle.typeface)
+            assertEquals(Typeface.MONOSPACE, dependent.typeface)
+            assertEquals(Typeface.create(Typeface.MONOSPACE, Typeface.DEFAULT_BOLD.style), heading.typeface)
+            prefs.edit().remove(CustomFontStore.PREF_FONT).commit()
+            menu.viewTreeObserver.dispatchOnPreDraw()
+            assertEquals(Typeface.SERIF, toggle.typeface)
+            assertEquals(Typeface.DEFAULT_BOLD, heading.typeface)
+        } finally {
+            stop.run()
+        }
     }
 
     @Test fun incognitoAndClipboardUseTheThemeForeground() {

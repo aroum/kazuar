@@ -4,6 +4,7 @@ package io.github.aroum.kazuar.inputmethod.latin.settings
 import android.graphics.Typeface
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.widget.TextView
 import io.github.aroum.kazuar.inputmethod.latin.R
 
@@ -17,24 +18,33 @@ object FontViewStyler {
 
     @JvmStatic fun watch(root: View): Runnable {
         val stopPalette = ThemeViewStyler.watch(root)
-        val listener = android.view.ViewTreeObserver.OnGlobalLayoutListener { apply(root) }
-        root.viewTreeObserver.addOnGlobalLayoutListener(listener)
+        // Preference rows and asynchronous text appearances can reset fonts after layout.
+        val listener = ViewTreeObserver.OnPreDrawListener {
+            apply(root)
+            true
+        }
+        root.viewTreeObserver.addOnPreDrawListener(listener)
         apply(root)
         return Runnable {
             stopPalette.run()
-            if (root.viewTreeObserver.isAlive) root.viewTreeObserver.removeOnGlobalLayoutListener(listener)
+            if (root.viewTreeObserver.isAlive) root.viewTreeObserver.removeOnPreDrawListener(listener)
         }
     }
 
     @JvmStatic fun apply(root: View) {
+        apply(root, CustomFontStore.selectedTypeface(root.context))
+    }
+
+    private fun apply(root: View, selected: Typeface?) {
+        if (root.visibility != View.VISIBLE) return
         if (root is TextView) {
             val original = root.getTag(R.id.font_original_typeface) as? Typeface
                 ?: (root.typeface ?: Typeface.DEFAULT).also {
                     root.setTag(R.id.font_original_typeface, it)
                 }
-            val selected = CustomFontStore.resolve(root.context, original)
-            if (root.typeface != selected) root.typeface = selected
+            val styled = CustomFontStore.withStyle(selected, original)
+            if (root.typeface != styled) root.typeface = styled
         }
-        if (root is ViewGroup) for (i in 0 until root.childCount) apply(root.getChildAt(i))
+        if (root is ViewGroup) for (i in 0 until root.childCount) apply(root.getChildAt(i), selected)
     }
 }
