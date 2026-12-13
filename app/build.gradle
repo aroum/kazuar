@@ -125,7 +125,7 @@ android {
         abortOnError false
     }
 
-    ndkVersion '21.4.7075529'
+    ndkVersion '30.0.16248370'
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

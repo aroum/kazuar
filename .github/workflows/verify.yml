@@ -34,7 +34,7 @@ jobs:
       - uses: ./shared/android-common/.github/actions/android-setup
         with:
           java-version: '21'
-          ndk-version: '21.4.7075529'
+          ndk-version: '30.0.16248370'
       - name: Prepare version metadata
         run: |
           set -euo pipefail

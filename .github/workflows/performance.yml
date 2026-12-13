@@ -30,7 +30,7 @@ jobs:
           log-accepted-android-sdk-licenses: false
       - name: Install SDK, NDK and emulator
         run: |
-          sdkmanager 'platforms;android-36' 'build-tools;35.0.0' 'ndk;21.4.7075529' 'cmake;3.22.1' 'emulator' 'system-images;android-36;google_apis;x86_64'
+          sdkmanager 'platforms;android-36' 'build-tools;35.0.0' 'ndk;30.0.16248370' 'cmake;3.22.1' 'emulator' 'system-images;android-36;google_apis;x86_64'
           sudo chmod 666 /dev/kvm
           echo no | avdmanager create avd --force --name performance --package 'system-images;android-36;google_apis;x86_64'
       - name: Build profiling APKs
