@@ -5,6 +5,8 @@ buildscript {
 
     repositories {
         google()
+        // Avoid Maven Central rate limits on shared CI runner addresses.
+        maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
         mavenCentral()
     }
     dependencies {
@@ -19,6 +21,8 @@ buildscript {
 allprojects {
     repositories {
         google()
+        // Avoid Maven Central rate limits on shared CI runner addresses.
+        maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
         mavenCentral()
     }
 }

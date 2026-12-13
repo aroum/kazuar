@@ -116,8 +116,8 @@ android {
     testOptions {
         unitTests.includeAndroidResources = true
         unitTests.all {
-            // Use Maven Central's canonical endpoint; repo1 rate-limits shared CI runners.
-            systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+            // Match Gradle's mirror for SDK downloads performed by Robolectric itself.
+            systemProperty 'robolectric.dependency.repo.url', 'https://maven-central.storage-download.googleapis.com/maven2/'
         }
     }
 
