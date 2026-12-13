@@ -1,0 +1,3 @@
+[submodule "shared/android-common"]
+	path = shared/android-common
+	url = https://github.com/aroum/android-common.git

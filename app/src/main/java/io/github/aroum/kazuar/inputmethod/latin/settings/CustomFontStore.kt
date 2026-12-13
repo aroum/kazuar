@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.aroum.kazuar.inputmethod.latin.settings
 
+import io.github.aroum.android.common.FileDigests
+import io.github.aroum.android.common.SfntFonts
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Typeface
@@ -15,7 +17,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.InputStream
-import java.security.MessageDigest
 
 /** Fonts are immutable and content-addressed; restoring preferences never overwrites live files. */
 object CustomFontStore {
@@ -39,15 +40,12 @@ object CustomFontStore {
 
     internal fun extension(bytes: ByteArray): String {
         require(bytes.size in 12..MAX_FONT_BYTES) { "Font must be a TTF/OTF file, up to 6 MiB" }
-        return when (bytes.take(4)) {
-            listOf<Byte>(0, 1, 0, 0) -> "ttf"
-            listOf<Byte>(79, 84, 84, 79) -> "otf"
-            else -> error("Unsupported font: use TTF or OTF")
-        }
+        val format = SfntFonts.detect(bytes)
+        check(format in SfntFonts.STANDARD_FORMATS) { "Unsupported font: use TTF or OTF" }
+        return checkNotNull(format).extension()
     }
 
-    private fun referenceFor(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
-        .digest(bytes).joinToString("") { "%02x".format(it.toInt() and 255) } + "." + extension(bytes)
+    private fun referenceFor(bytes: ByteArray): String = FileDigests.sha256(bytes) + "." + extension(bytes)
 
     internal fun parseManifest(raw: String): List<Entry> {
         val array = JSONArray(raw)

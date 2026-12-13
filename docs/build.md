@@ -1,5 +1,7 @@
 # Build inputs
 
+Initialize Git submodules before building with `git submodule update --init --recursive`.
+
 Android APKs and tests run in independent GitHub Actions workflows:
 
 - **Build and verify APKs** (`verify.yml`) builds the configured production ABI (ARM64) and

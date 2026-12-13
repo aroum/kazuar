@@ -23,8 +23,6 @@ import java.io.File
 import java.io.IOException
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 internal object BackupRepository {
     private val executor = Executors.newSingleThreadExecutor()
@@ -78,13 +76,7 @@ internal object BackupRepository {
                 ?: throw IOException("Document provider returned no output stream")
         output.use { stream ->
             if (operation == 1001 || operation == 1003) stream.write(entries.values.single())
-            else ZipOutputStream(stream).use { zip ->
-                entries.forEach { (name, bytes) ->
-                    zip.putNextEntry(ZipEntry(name))
-                    zip.write(bytes)
-                    zip.closeEntry()
-                }
-            }
+            else BackupArchive.write(stream, entries)
         }
     }
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.aroum.kazuar.inputmethod.latin.settings
 
+import io.github.aroum.android.common.FileDigests
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -14,7 +15,6 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.nio.ByteBuffer
-import java.security.MessageDigest
 import java.util.concurrent.Executors
 
 /** Immutable, versioned layout files. Preferences contain only small revision references. */
@@ -59,8 +59,7 @@ object CustomLayoutStore {
         val storage = if (android.os.Build.VERSION.SDK_INT >= 24) context.createDeviceProtectedStorageContext() else context
         return File(storage.filesDir, "custom-layouts")
     }
-    private fun reference(xml: String): String = "v1-" + MessageDigest.getInstance("SHA-256")
-            .digest(xml.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) } + ".xml"
+    private fun reference(xml: String): String = "v1-" + FileDigests.sha256(xml.toByteArray(Charsets.UTF_8)) + ".xml"
 
     @Synchronized internal fun prepare(context: Context, xml: String, layer: String, pinRevision: Boolean = false): String {
         val canonical = target(layer)

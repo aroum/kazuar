@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.aroum.kazuar.inputmethod.latin.settings
 
-import java.io.ByteArrayOutputStream
+import io.github.aroum.android.common.BackupArchive as SharedBackupArchive
+import io.github.aroum.android.common.BackupStreams
 import java.io.InputStream
-import java.util.zip.ZipInputStream
+import java.io.OutputStream
 
 /** Reads bounded portable entries; archive bytes are never extracted as native dictionaries. */
 internal object BackupArchive {
@@ -11,38 +12,23 @@ internal object BackupArchive {
     const val MAX_ENTRY_BYTES = 16 * 1024 * 1024
     private val allowedNames = setOf("settings.json", "dictionary.json", "history.json", "metadata.json")
 
+    private val limits = SharedBackupArchive.Limits(32, MAX_BYTES.toLong()) { name ->
+        if (name in allowedNames) MAX_ENTRY_BYTES.toLong()
+        else throw IllegalArgumentException("Unsupported archive entry: $name. Binary history backups are not accepted.")
+    }
+
     fun read(input: InputStream): Map<String, ByteArray> {
-        val entries = linkedMapOf<String, ByteArray>()
-        var total = 0
-        ZipInputStream(input).use { zip ->
-            var count = 0
-            while (true) {
-                val entry = zip.nextEntry ?: break
-                require(++count <= 32) { "Too many archive entries" }
-                require(!entry.isDirectory && entry.name in allowedNames) {
-                    "Unsupported archive entry: ${entry.name}. Binary history backups are not accepted."
-                }
-                require(!entries.containsKey(entry.name)) { "Duplicate archive entry" }
-                val bytes = readBounded(zip, MAX_ENTRY_BYTES)
-                total += bytes.size
-                require(total <= MAX_BYTES) { "Backup is too large" }
-                entries[entry.name] = bytes
-                zip.closeEntry()
-            }
-        }
+        val entries = SharedBackupArchive.readBytes(input, limits)
         require(entries.isNotEmpty()) { "Empty backup" }
         return entries
     }
 
-    fun readBounded(input: InputStream, limit: Int = MAX_ENTRY_BYTES): ByteArray {
-        val output = ByteArrayOutputStream()
-        val buffer = ByteArray(8192)
-        while (true) {
-            val read = input.read(buffer)
-            if (read < 0) break
-            require(read <= limit - output.size()) { "Backup entry is too large" }
-            output.write(buffer, 0, read)
+    fun write(output: OutputStream, entries: Map<String, ByteArray>) {
+        SharedBackupArchive.write(output, limits) { writer ->
+            entries.forEach { (name, bytes) -> writer.write(name, bytes.inputStream()) }
         }
-        return output.toByteArray()
     }
+
+    fun readBounded(input: InputStream, limit: Int = MAX_ENTRY_BYTES): ByteArray =
+        BackupStreams.readBounded(input, limit, "Backup entry is too large")
 }
