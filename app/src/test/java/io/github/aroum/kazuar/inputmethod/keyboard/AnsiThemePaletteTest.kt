@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Color
 import io.github.aroum.kazuar.inputmethod.keyboard.internal.AnsiThemePalette
 import io.github.aroum.kazuar.inputmethod.latin.R
+import io.github.aroum.android.common.ThemeJson
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
@@ -39,7 +40,7 @@ class AnsiThemePaletteTest {
     @Test fun aMonochromePaletteCannotLeakAnyBuiltInRgbColor() {
         for (dark in listOf(false, true)) {
             val mode = JSONObject()
-            for (slot in AnsiThemePalette.SLOTS) mode.put(slot, "#334455")
+            for (slot in ThemeJson.ANSI_SLOTS) mode.put(slot, "#334455")
             val root = JSONObject().put(if (dark) "dark" else "light", mode)
             val colors = AnsiThemePalette.select(root, dark).resolve()
             for (field in colors.javaClass.fields) {
@@ -78,7 +79,7 @@ class AnsiThemePaletteTest {
     @Test fun allAnsiFallbackResourcesMatchTheJsonSource() {
         val context: Context = RuntimeEnvironment.getApplication()
         val source = theme()
-        for (mode in listOf("dark", "light")) for (slot in AnsiThemePalette.SLOTS) {
+        for (mode in listOf("dark", "light")) for (slot in ThemeJson.ANSI_SLOTS) {
             val id = context.resources.getIdentifier("ansi_${mode}_$slot", "color", context.packageName)
             assertTrue(id != 0)
             assertEquals(Color.parseColor(source.getJSONObject(mode).getString(slot)), context.getColor(id))

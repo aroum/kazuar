@@ -8,7 +8,6 @@ import org.json.JSONObject;
 /** The same named sixteen-color JSON palettes accepted by Droidulator. */
 public final class AnsiThemePalette {
     public static final int MAX_BYTES = 32 * 1024;
-    public static final String[] SLOTS = ThemeJson.ANSI_SLOTS.toArray(new String[0]);
     private final int[] colors;
     public final boolean dark;
 
