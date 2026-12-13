@@ -5,7 +5,7 @@ import android.content.Intent
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.widget.TextView
-import androidx.preference.CheckBoxPreference
+import androidx.preference.TwoStatePreference
 import androidx.preference.PreferenceGroupAdapter
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -59,7 +59,7 @@ class CustomFontTest {
                 row(toggleKey) {}
                 scenario.onActivity { activity ->
                     val fragment = activity.supportFragmentManager.fragments.filterIsInstance<AppearanceSettingsFragment>().single()
-                    val toggle = fragment.findPreference<CheckBoxPreference>(toggleKey)!!
+                    val toggle = fragment.findPreference<TwoStatePreference>(toggleKey)!!
                     assertFalse(toggle.isChecked)
                     toggle.performClick()
                 }
