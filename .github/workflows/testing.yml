@@ -32,6 +32,11 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check release notes
+        run: test -s "docs/releases/$GITHUB_REF_NAME.md"
       - uses: actions/download-artifact@v8
         with:
           name: Kazuar
@@ -47,4 +52,4 @@ jobs:
             dist/Kazuar.apk
             dist/Kazuar.apk.sha256
           fail_on_unmatched_files: true
-          generate_release_notes: true
+          body_path: docs/releases/${{ github.ref_name }}.md
