@@ -1,7 +1,5 @@
 package io.github.aroum.kazuar.inputmethod.compat
 
-import android.os.Build
-import android.os.Build.VERSION_CODES
 import android.text.TextUtils
 import android.util.Log
 import android.view.inputmethod.InputMethodSubtype
@@ -14,11 +12,7 @@ import java.util.*
 object InputMethodSubtypeCompatUtils {
     @kotlin.jvm.JvmStatic
     fun getLocaleObject(subtype: InputMethodSubtype): Locale {
-        val languageTag = if (Build.VERSION.SDK_INT >= VERSION_CODES.N) {
-            subtype.languageTag
-        } else {
-            null
-        }
+        val languageTag = subtype.languageTag
         if (!languageTag.isNullOrEmpty()) {
             return Locale.forLanguageTag(languageTag)
         }

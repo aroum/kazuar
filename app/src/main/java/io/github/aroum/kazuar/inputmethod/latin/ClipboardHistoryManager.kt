@@ -4,13 +4,11 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.text.TextUtils
 import android.util.AtomicFile
-import android.os.Build
 import androidx.core.os.UserManagerCompat
 import io.github.aroum.kazuar.inputmethod.latin.settings.Settings
 import io.github.aroum.kazuar.inputmethod.latin.utils.DeviceProtectedUtils
 import io.github.aroum.kazuar.inputmethod.latin.utils.ClipboardCipher
 import android.util.Log
-import io.github.aroum.kazuar.inputmethod.compat.ClipboardManagerCompat
 import io.github.aroum.kazuar.inputmethod.latin.utils.JsonUtils
 import java.io.File
 import java.lang.Exception
@@ -75,15 +73,14 @@ class ClipboardHistoryManager(
         val clipData = clipboardManager.primaryClip ?: return
         if (clipData.itemCount == 0) return
         clipData.getItemAt(0)?.let { clipItem ->
-            val sensitive = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                clipData.description.extras?.getBoolean("android.content.extra.IS_SENSITIVE", false) == true
-            } else false
+            val description = clipData.description
+            val sensitive = description.extras?.getBoolean("android.content.extra.IS_SENSITIVE", false) == true
             if (sensitive && !prefs.getBoolean(Settings.PREF_SAVE_SENSITIVE_CLIPS, false)) return
-            val sourceTimestamp = ClipboardManagerCompat.getClipTimestamp(clipData)
+            val sourceTimestamp = description.timestamp
 
             val content = clipItem.coerceToText(latinIME)
             if (TextUtils.isEmpty(content)) return
-            if (sourceTimestamp != null && sourceTimestamp == lastSourceTimestamp &&
+            if (sourceTimestamp == lastSourceTimestamp &&
                     content.toString() == lastSourceContent) return
 
             val entry = ClipboardHistoryEntry(nextEntryTimestamp(), content)
@@ -125,7 +122,7 @@ class ClipboardHistoryManager(
     }
 
     fun clearHistory() {
-        ClipboardManagerCompat.clearPrimaryClip(clipboardManager)
+        clipboardManager.clearPrimaryClip()
         val pos = historyEntries.indexOfFirst { !it.isPinned }
         val count = historyEntries.count { !it.isPinned }
         historyEntries.removeAll { !it.isPinned }

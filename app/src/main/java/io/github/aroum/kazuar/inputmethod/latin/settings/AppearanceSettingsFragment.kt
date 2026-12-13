@@ -15,7 +15,6 @@
  */
 package io.github.aroum.kazuar.inputmethod.latin.settings
 
-import android.os.Build
 import android.os.Bundle
 import androidx.preference.ListPreference
 import androidx.preference.Preference
@@ -48,9 +47,6 @@ class AppearanceSettingsFragment : SubScreenFragment(), Preference.OnPreferenceC
         val keyboardTheme = KeyboardTheme.getKeyboardTheme(activity)
         selectedThemeId = keyboardTheme.mThemeId
 
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            removePreference(Settings.PREF_THEME_DAY_NIGHT)
-        }
         setupTheme()
         setupFonts()
         setupLayoutsAndIcon()

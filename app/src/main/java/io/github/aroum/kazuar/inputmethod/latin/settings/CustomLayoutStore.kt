@@ -56,8 +56,7 @@ object CustomLayoutStore {
 
     private fun directory(context: Context): File {
         // Layouts are needed by the keyboard before first unlock; they contain configuration, not typing history.
-        val storage = if (android.os.Build.VERSION.SDK_INT >= 24) context.createDeviceProtectedStorageContext() else context
-        return File(storage.filesDir, "custom-layouts")
+        return File(context.createDeviceProtectedStorageContext().filesDir, "custom-layouts")
     }
     private fun reference(xml: String): String = "v1-" + FileDigests.sha256(xml.toByteArray(Charsets.UTF_8)) + ".xml"
 

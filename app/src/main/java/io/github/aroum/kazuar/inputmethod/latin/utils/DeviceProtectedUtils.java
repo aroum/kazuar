@@ -18,20 +18,14 @@ package io.github.aroum.kazuar.inputmethod.latin.utils;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.os.Build;
 import androidx.preference.PreferenceManager;
 import android.util.Log;
-
-import androidx.annotation.RequiresApi;
 
 public final class DeviceProtectedUtils {
 
     static final String TAG = DeviceProtectedUtils.class.getSimpleName();
 
     public static SharedPreferences getSharedPreferences(final Context context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
-            return PreferenceManager.getDefaultSharedPreferences(context);
-        }
         Context deviceProtectedContext = getDeviceProtectedContext(context);
         SharedPreferences deviceProtectedPreferences = PreferenceManager.getDefaultSharedPreferences(deviceProtectedContext);
         if (deviceProtectedPreferences.getAll().isEmpty()) {
@@ -41,7 +35,6 @@ public final class DeviceProtectedUtils {
         return deviceProtectedPreferences;
     }
 
-    @RequiresApi(api = Build.VERSION_CODES.N)
     private static Context getDeviceProtectedContext(final Context context) {
         return context.isDeviceProtectedStorage()
                 ? context : context.createDeviceProtectedStorageContext();

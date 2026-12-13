@@ -18,19 +18,16 @@ package io.github.aroum.kazuar.inputmethod.keyboard;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.os.Build;
-import android.os.Build.VERSION_CODES;
 import android.util.Log;
 
 import io.github.aroum.kazuar.inputmethod.latin.R;
 import io.github.aroum.kazuar.inputmethod.latin.utils.DeviceProtectedUtils;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 
-public final class KeyboardTheme implements Comparable<KeyboardTheme> {
+public final class KeyboardTheme {
 
     public static final String THEME_FAMILY_MATERIAL = "Gruvbox";
     public static final String THEME_FAMILY_MATERIAL_YOU = "Material You";
@@ -83,99 +80,43 @@ public final class KeyboardTheme implements Comparable<KeyboardTheme> {
     public static final int THEME_ID_MATERIAL_YOU_AUTO_BORDER = 17;
     public static final int DEFAULT_THEME_ID = THEME_ID_LXX_DARK_BORDER;
 
-    private static KeyboardTheme[] AVAILABLE_KEYBOARD_THEMES;
-
     /* package private for testing */
     static final KeyboardTheme[] KEYBOARD_THEMES = {
-        new KeyboardTheme(THEME_ID_ICS, "ICS", R.style.KeyboardTheme_ICS,
-                // This has never been selected because we support ICS or later.
-                VERSION_CODES.BASE),
-        new KeyboardTheme(THEME_ID_KLP, "KLP", R.style.KeyboardTheme_KLP,
-                // Default theme for ICS, JB, and KLP.
-                VERSION_CODES.ICE_CREAM_SANDWICH),
-        new KeyboardTheme(THEME_ID_LXX_LIGHT, "LXXLight", R.style.KeyboardTheme_LXX_Light,
-                // Default theme for LXX.
-                VERSION_CODES.BASE),
-        new KeyboardTheme(THEME_ID_LXX_DARK, "LXXDark", R.style.KeyboardTheme_LXX_Dark,
-                // This has never been selected as default theme.
-                VERSION_CODES.BASE),
-        new KeyboardTheme(THEME_ID_LXX_DARK_AMOLED, "LXXDarkAmoled", R.style.KeyboardTheme_LXX_Dark_Amoled,
-                // This has never been selected as default theme.
-                VERSION_CODES.BASE),
-        new KeyboardTheme(THEME_ID_LXX_LIGHT_BORDER, "LXXLightBorder", R.style.KeyboardTheme_LXX_Light_Border,
-                // This has never been selected as default theme.
-                Build.VERSION_CODES.BASE),
-        new KeyboardTheme(THEME_ID_LXX_DARK_BORDER, "LXXDarkBorder", R.style.KeyboardTheme_LXX_Dark_Border,
-                // This has never been selected as default theme.
-                VERSION_CODES.LOLLIPOP),
-        new KeyboardTheme(THEME_ID_LXX_AUTO_BORDER, "LXXAutoBorder", R.style.KeyboardTheme_LXX_Auto_Border,
-                // This has never been selected as default theme.
-                VERSION_CODES.LOLLIPOP),
-        new KeyboardTheme(THEME_ID_LXX_AUTO, "LXXAuto", R.style.KeyboardTheme_LXX_Auto,
-                // This has never been selected as default theme.
-                VERSION_CODES.LOLLIPOP),
-        new KeyboardTheme(THEME_ID_LXX_AUTO_AMOLED, "LXXAutoAmoled", R.style.KeyboardTheme_LXX_Auto_Amoled,
-                // This has never been selected as default theme.
-                VERSION_CODES.LOLLIPOP),
+        new KeyboardTheme(THEME_ID_ICS, "ICS", R.style.KeyboardTheme_ICS),
+        new KeyboardTheme(THEME_ID_KLP, "KLP", R.style.KeyboardTheme_KLP),
+        new KeyboardTheme(THEME_ID_LXX_LIGHT, "LXXLight", R.style.KeyboardTheme_LXX_Light),
+        new KeyboardTheme(THEME_ID_LXX_DARK, "LXXDark", R.style.KeyboardTheme_LXX_Dark),
+        new KeyboardTheme(THEME_ID_LXX_DARK_AMOLED, "LXXDarkAmoled", R.style.KeyboardTheme_LXX_Dark_Amoled),
+        new KeyboardTheme(THEME_ID_LXX_LIGHT_BORDER, "LXXLightBorder", R.style.KeyboardTheme_LXX_Light_Border),
+        new KeyboardTheme(THEME_ID_LXX_DARK_BORDER, "LXXDarkBorder", R.style.KeyboardTheme_LXX_Dark_Border),
+        new KeyboardTheme(THEME_ID_LXX_AUTO_BORDER, "LXXAutoBorder", R.style.KeyboardTheme_LXX_Auto_Border),
+        new KeyboardTheme(THEME_ID_LXX_AUTO, "LXXAuto", R.style.KeyboardTheme_LXX_Auto),
+        new KeyboardTheme(THEME_ID_LXX_AUTO_AMOLED, "LXXAutoAmoled", R.style.KeyboardTheme_LXX_Auto_Amoled),
         new KeyboardTheme(THEME_ID_MATERIAL_YOU_LIGHT, "MaterialYouLight",
-                R.style.KeyboardTheme_MaterialYou_Light,
-                // Material You uses dynamic system colors at runtime. Keep the base version so
-                // that it does not become the default theme for fresh installs.
-                VERSION_CODES.BASE),
+                R.style.KeyboardTheme_MaterialYou_Light),
         new KeyboardTheme(THEME_ID_MATERIAL_YOU_DARK, "MaterialYouDark",
-                R.style.KeyboardTheme_MaterialYou_Dark,
-                // Material You uses dynamic system colors at runtime. Keep the base version so
-                // that it does not become the default theme for fresh installs.
-                VERSION_CODES.BASE),
+                R.style.KeyboardTheme_MaterialYou_Dark),
         new KeyboardTheme(THEME_ID_MATERIAL_YOU_LIGHT_BORDER, "MaterialYouLightBorder",
-                R.style.KeyboardTheme_MaterialYou_Light,
-                // Material You uses dynamic system colors at runtime. Keep the base version so
-                // that it does not become the default theme for fresh installs.
-                VERSION_CODES.BASE),
+                R.style.KeyboardTheme_MaterialYou_Light),
         new KeyboardTheme(THEME_ID_MATERIAL_YOU_DARK_BORDER, "MaterialYouDarkBorder",
-                R.style.KeyboardTheme_MaterialYou_Dark,
-                // Material You uses dynamic system colors at runtime. Keep the base version so
-                // that it does not become the default theme for fresh installs.
-                VERSION_CODES.BASE),
+                R.style.KeyboardTheme_MaterialYou_Dark),
         new KeyboardTheme(THEME_ID_MATERIAL_YOU_AUTO, "MaterialYouAuto",
-                R.style.KeyboardTheme_MaterialYou_Auto,
-                // Material You uses dynamic system colors at runtime. Keep the base version so
-                // that it does not become the default theme for fresh installs.
-                VERSION_CODES.BASE),
+                R.style.KeyboardTheme_MaterialYou_Auto),
         new KeyboardTheme(THEME_ID_MATERIAL_YOU_AUTO_BORDER, "MaterialYouAutoBorder",
-                R.style.KeyboardTheme_MaterialYou_Auto,
-                // Material You uses dynamic system colors at runtime. Keep the base version so
-                // that it does not become the default theme for fresh installs.
-                VERSION_CODES.BASE),
-        new KeyboardTheme(THEME_ID_CUSTOM, "Custom", R.style.KeyboardTheme_LXX_Dark,
-                VERSION_CODES.BASE),
+                R.style.KeyboardTheme_MaterialYou_Auto),
+        new KeyboardTheme(THEME_ID_CUSTOM, "Custom", R.style.KeyboardTheme_LXX_Dark),
     };
-
-    static {
-        // Sort {@link #KEYBOARD_THEME} by descending order of {@link #mMinApiVersion}.
-        Arrays.sort(KEYBOARD_THEMES);
-    }
 
     public final int mThemeId;
     public final int mStyleId;
     public final String mThemeName;
-    public final int mMinApiVersion;
 
     // Note: The themeId should be aligned with "themeId" attribute of Keyboard style
     // in values/themes-<style>.xml.
-    private KeyboardTheme(final int themeId, final String themeName, final int styleId,
-            final int minApiVersion) {
+    private KeyboardTheme(final int themeId, final String themeName, final int styleId) {
         mThemeId = themeId;
         mThemeName = themeName;
         mStyleId = styleId;
-        mMinApiVersion = minApiVersion;
-    }
-
-    @Override
-    public int compareTo(final KeyboardTheme rhs) {
-        if (mMinApiVersion > rhs.mMinApiVersion) return -1;
-        if (mMinApiVersion < rhs.mMinApiVersion) return 1;
-        return 0;
     }
 
     @Override
@@ -201,35 +142,12 @@ public final class KeyboardTheme implements Comparable<KeyboardTheme> {
         return null;
     }
 
-    /* package private for testing */
-    static KeyboardTheme getDefaultKeyboardTheme(final SharedPreferences prefs,
-            final int sdkVersion, final KeyboardTheme[] availableThemeArray) {
-        final String klpThemeIdString = prefs.getString(KLP_KEYBOARD_THEME_KEY, null);
-        if (klpThemeIdString != null) {
-            if (sdkVersion <= VERSION_CODES.KITKAT) {
-                try {
-                    final int themeId = Integer.parseInt(klpThemeIdString);
-                    final KeyboardTheme theme = searchKeyboardThemeById(themeId,
-                            availableThemeArray);
-                    if (theme != null) {
-                        return theme;
-                    }
-                    Log.w(TAG, "Unknown keyboard theme in KLP preference: " + klpThemeIdString);
-                } catch (final NumberFormatException e) {
-                    Log.w(TAG, "Illegal keyboard theme in KLP preference: " + klpThemeIdString, e);
-                }
-            }
-            // Remove old preference.
-            Log.i(TAG, "Remove KLP keyboard theme preference: " + klpThemeIdString);
+    private static KeyboardTheme getDefaultKeyboardTheme(final SharedPreferences prefs,
+            final KeyboardTheme[] availableThemes) {
+        if (prefs.contains(KLP_KEYBOARD_THEME_KEY)) {
             prefs.edit().remove(KLP_KEYBOARD_THEME_KEY).apply();
         }
-        // TODO: This search algorithm isn't optimal if there are many themes.
-        for (final KeyboardTheme theme : availableThemeArray) {
-            if (sdkVersion >= theme.mMinApiVersion) {
-                return theme;
-            }
-        }
-        return searchKeyboardThemeById(DEFAULT_THEME_ID, availableThemeArray);
+        return searchKeyboardThemeById(DEFAULT_THEME_ID, availableThemes);
     }
 
     public static String getKeyboardThemeName(final int themeId) {
@@ -238,27 +156,12 @@ public final class KeyboardTheme implements Comparable<KeyboardTheme> {
     }
 
     public static void saveKeyboardThemeId(final int themeId, final SharedPreferences prefs) {
-        saveKeyboardThemeId(themeId, prefs, Build.VERSION.SDK_INT);
-    }
-
-    /* package private for testing */
-    static String getPreferenceKey(final int sdkVersion) {
-        if (sdkVersion <= VERSION_CODES.KITKAT) {
-            return KLP_KEYBOARD_THEME_KEY;
-        }
-        return LXX_KEYBOARD_THEME_KEY;
-    }
-
-    /* package private for testing */
-    static void saveKeyboardThemeId(final int themeId, final SharedPreferences prefs,
-            final int sdkVersion) {
-        final String prefKey = getPreferenceKey(sdkVersion);
-        prefs.edit().putString(prefKey, Integer.toString(themeId)).apply();
+        prefs.edit().putString(LXX_KEYBOARD_THEME_KEY, Integer.toString(themeId)).apply();
     }
 
     public static KeyboardTheme getKeyboardTheme(final Context context) {
         final SharedPreferences prefs = DeviceProtectedUtils.getSharedPreferences(context);
-        final KeyboardTheme theme = getKeyboardTheme(prefs, Build.VERSION.SDK_INT, KEYBOARD_THEMES);
+        final KeyboardTheme theme = getKeyboardTheme(prefs, KEYBOARD_THEMES);
         if (theme.mThemeId == THEME_ID_ICS || theme.mThemeId == THEME_ID_KLP) {
             saveKeyboardThemeId(DEFAULT_THEME_ID, prefs);
             return searchKeyboardThemeById(DEFAULT_THEME_ID, KEYBOARD_THEMES);
@@ -267,11 +170,11 @@ public final class KeyboardTheme implements Comparable<KeyboardTheme> {
     }
 
     /* package private for testing */
-    static KeyboardTheme getKeyboardTheme(final SharedPreferences prefs, final int sdkVersion,
+    static KeyboardTheme getKeyboardTheme(final SharedPreferences prefs,
             final KeyboardTheme[] availableThemeArray) {
         final String lxxThemeIdString = prefs.getString(LXX_KEYBOARD_THEME_KEY, null);
         if (lxxThemeIdString == null) {
-            return getDefaultKeyboardTheme(prefs, sdkVersion, availableThemeArray);
+            return getDefaultKeyboardTheme(prefs, availableThemeArray);
         }
         try {
             final int themeId = Integer.parseInt(lxxThemeIdString);
@@ -285,7 +188,7 @@ public final class KeyboardTheme implements Comparable<KeyboardTheme> {
         }
         // Remove preference that contains unknown or illegal theme id.
         prefs.edit().remove(LXX_KEYBOARD_THEME_KEY).apply();
-        return getDefaultKeyboardTheme(prefs, sdkVersion, availableThemeArray);
+        return getDefaultKeyboardTheme(prefs, availableThemeArray);
     }
 
     public static String getThemeFamily(int themeId) {
