@@ -1,0 +1,46 @@
+name: Build Debug
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: ./shared/android-common/.github/actions/android-setup
+        with:
+          java-version: '21'
+          ndk-version: '21.4.7075529'
+      - run: ./gradlew :app:assembleDebug --stacktrace
+      - id: apk
+        uses: ./shared/android-common/.github/actions/check-apk
+        with:
+          pattern: app/build/outputs/apk/debug/*.apk
+          native: arm64-v8a
+      - name: Verify minimum Android version and 16 KiB alignment
+        env:
+          APK: ${{ steps.apk.outputs.apk }}
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
+          grep -qx "sdkVersion:'33'" "$RUNNER_TEMP/apk-badging.txt"
+          python3 tools/check-apk-page-alignment.py --zipalign "$tools/zipalign" "$APK"
+      - name: Name the debug APK
+        env:
+          APK: ${{ steps.apk.outputs.apk }}
+        run: cp "$APK" "Kazuar-debug.apk"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Kazuar
+          path: Kazuar-debug.apk
+          if-no-files-found: error
+          retention-days: 7
