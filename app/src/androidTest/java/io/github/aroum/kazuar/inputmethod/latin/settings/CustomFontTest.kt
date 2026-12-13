@@ -37,18 +37,19 @@ class CustomFontTest {
         try {
             ActivityScenario.launch<SettingsActivity>(intent).use { scenario ->
                 fun row(key: String, action: (TextView) -> Unit) {
-                    var position = -1
                     scenario.onActivity { activity ->
                         val fragment = activity.supportFragmentManager.fragments.filterIsInstance<AppearanceSettingsFragment>().single()
                         val list = fragment.listView
-                        position = (list.adapter as PreferenceGroupAdapter).getPreferenceAdapterPosition(key)
+                        val position = (list.adapter as PreferenceGroupAdapter).getPreferenceAdapterPosition(key)
                         assertTrue("Missing preference $key", position >= 0)
                         list.scrollToPosition(position)
                     }
                     instrumentation.waitForIdleSync()
                     scenario.onActivity { activity ->
                         val fragment = activity.supportFragmentManager.fragments.filterIsInstance<AppearanceSettingsFragment>().single()
-                        val holder = fragment.listView.findViewHolderForAdapterPosition(position)
+                        val list = fragment.listView
+                        val position = (list.adapter as PreferenceGroupAdapter).getPreferenceAdapterPosition(key)
+                        val holder = list.findViewHolderForAdapterPosition(position)
                         val title = requireNotNull(holder?.itemView?.findViewById<TextView>(android.R.id.title))
                         assertEquals(key, Typeface.create(Typeface.MONOSPACE, title.typeface.style), title.typeface)
                         action(title)
