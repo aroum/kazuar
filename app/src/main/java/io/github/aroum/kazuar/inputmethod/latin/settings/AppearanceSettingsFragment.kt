@@ -221,7 +221,7 @@ class AppearanceSettingsFragment : SubScreenFragment(), Preference.OnPreferenceC
             true
         }
         findPreference<Preference>("pref_remove_font")?.setOnPreferenceClickListener {
-            val fonts = CustomFontStore.entries(sharedPreferences)
+            val fonts = CustomFontStore.displayEntries(requireContext(), sharedPreferences)
             io.github.aroum.kazuar.inputmethod.latin.settings.ThemeDialogBuilder(requireContext()).setTitle(R.string.font_remove)
                 .setItems(fonts.map { it.name }.toTypedArray()) { _, index ->
                     CustomFontStore.remove(sharedPreferences, fonts[index].id)
@@ -234,7 +234,7 @@ class AppearanceSettingsFragment : SubScreenFragment(), Preference.OnPreferenceC
 
     private fun refreshFonts() {
         val prefs = sharedPreferences
-        val fonts = CustomFontStore.entries(prefs)
+        val fonts = CustomFontStore.displayEntries(requireContext(), prefs)
         findPreference<ListPreference>(CustomFontStore.PREF_FONT)?.apply {
             entries = (listOf(getString(R.string.font_system), getString(R.string.font_monospace)) + fonts.map { it.name }).toTypedArray()
             entryValues = (listOf(CustomFontStore.SYSTEM, CustomFontStore.MONOSPACE) + fonts.map { it.id }).toTypedArray()

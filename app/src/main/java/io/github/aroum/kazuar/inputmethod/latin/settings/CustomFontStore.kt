@@ -29,6 +29,7 @@ object CustomFontStore {
     private val reference = Regex("[a-f0-9]{64}\\.(ttf|otf)")
     private val cache = LruCache<String, Typeface>(8)
     private val failures = mutableSetOf<String>()
+    private val displayNames = LruCache<String, String>(16)
     private val leases = mutableMapOf<String, Int>()
 
     data class Entry(val id: String, val name: String)
@@ -69,6 +70,13 @@ object CustomFontStore {
 
     fun entries(prefs: SharedPreferences): List<Entry> =
         parseManifest(prefs.getString(PREF_FONTS, "[]") ?: "[]")
+
+    @Synchronized fun displayEntries(context: Context, prefs: SharedPreferences): List<Entry> =
+        entries(prefs).map { entry ->
+            val name = displayNames.get(entry.id) ?: (FontMetadata.name(File(directory(context), entry.id))
+                ?: entry.name).also { displayNames.put(entry.id, it) }
+            entry.copy(name = name)
+        }
 
     private fun build(file: File): Typeface {
         // Font.Builder throws for corrupt fonts instead of silently returning the system typeface.
@@ -156,7 +164,8 @@ object CustomFontStore {
         val total = current.sumOf { read(context, it.id).size.toLong() } + bytes.size
         require(total <= MAX_LIBRARY_BYTES) { "Imported fonts exceed 8 MiB" }
         install(context, bytes)
-        val label = name.filterNot { it.isISOControl() }.trim().take(100).ifBlank { "Imported font" }
+        displayNames.remove(id)
+        val label = FontMetadata.name(bytes) ?: name.filterNot { it.isISOControl() }.trim().take(100).ifBlank { "Imported font" }
         check(prefs.edit().putString(PREF_FONTS, manifest(current + Entry(id, label)))
             .putString(PREF_FONT, id).commit()) { "Cannot save font settings" }
     }
