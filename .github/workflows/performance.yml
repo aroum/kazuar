@@ -1,4 +1,4 @@
-name: Performance measurements
+name: Profile
 on:
   workflow_dispatch:
     inputs:
@@ -6,8 +6,6 @@ on:
         description: Iterations per scenario (1–30)
         type: number
         default: 10
-  push:
-    branches: ['fix/performance-profiling']
 permissions:
   contents: read
 concurrency:
@@ -36,7 +34,7 @@ jobs:
           sudo chmod 666 /dev/kvm
           echo no | avdmanager create avd --force --name performance --package 'system-images;android-36;google_apis;x86_64'
       - name: Build profiling APKs
-        run: ./gradlew :app:assembleBenchmark :macrobenchmark:assembleBenchmark -PperformanceBenchmarks=true --max-workers=2 --stacktrace
+        run: ./gradlew :app:assembleBenchmark :macrobenchmark:assembleBenchmark -PperformanceBenchmarks=true -PruntimeTestAbi=x86_64 --max-workers=2 --stacktrace
       - name: Measure on disposable emulator
         timeout-minutes: 25
         env:

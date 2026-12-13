@@ -5,12 +5,13 @@ on:
     branches: ['master', 'main', 'fix/**', 'feat/**']
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: tests-${{ github.ref }}
+  group: tests-${{ github.ref }}-${{ github.workflow }}
   cancel-in-progress: true
 
 jobs:

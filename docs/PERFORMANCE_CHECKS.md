@@ -1,6 +1,6 @@
 # Performance measurements
 
-Run **Performance measurements** in GitHub Actions and choose 1–30 iterations.
+Run **Profile** in GitHub Actions and choose 1–30 iterations.
 The workflow also runs on the development branch `fix/performance-profiling`.
 The default is ten iterations on a disposable Android 16/API 36 x86_64 emulator
 with 4 GiB RAM, disabled system animations and full AOT compilation.

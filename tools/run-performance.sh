@@ -4,7 +4,12 @@ iterations="${PERFORMANCE_ITERATIONS:-3}"
 [[ "$iterations" =~ ^([1-9]|[12][0-9]|30)$ ]] || { echo 'Iterations must be 1–30' >&2; exit 1; }
 [[ "${EPHEMERAL_DEVICE:-}" == true ]] || { echo 'Disposable emulator required' >&2; exit 1; }
 [[ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]] || { echo 'Emulator required' >&2; exit 1; }
-package=io.github.aroum.kazuar.inputmethod.latin.benchmark
+abi=$(adb shell getprop ro.product.cpu.abi | tr -d '\r')
+case "$abi" in
+  arm64-v8a) abi_args=() ;;
+  x86_64) abi_args=(-PruntimeTestAbi=x86_64) ;;
+  *) echo "Unsupported emulator ABI: $abi" >&2; exit 1 ;;
+esac
 mkdir -p performance-artifacts
 collect() {
   local result=$?
@@ -20,4 +25,4 @@ collect() {
   exit "$result"
 }
 trap collect EXIT
-./gradlew :macrobenchmark:connectedBenchmarkAndroidTest -PperformanceBenchmarks=true   -Pandroid.testInstrumentationRunnerArguments.ephemeralDevice=true   -Pandroid.testInstrumentationRunnerArguments.performanceIterations="$iterations"   -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR   --max-workers=2 --stacktrace 2>&1 | tee performance-artifacts/gradle.log
+./gradlew :macrobenchmark:connectedBenchmarkAndroidTest -PperformanceBenchmarks=true "${abi_args[@]}"   -Pandroid.testInstrumentationRunnerArguments.ephemeralDevice=true   -Pandroid.testInstrumentationRunnerArguments.performanceIterations="$iterations"   -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR   --max-workers=2 --stacktrace 2>&1 | tee performance-artifacts/gradle.log
