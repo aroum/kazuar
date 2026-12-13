@@ -3,6 +3,8 @@ package io.github.aroum.kazuar.inputmethod.latin.settings;
 
 import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
@@ -116,6 +118,25 @@ public final class ThemeViewStyler {
         }
     }
 
+    static final class SettingsSegment extends RippleDrawable {
+        private final GradientDrawable surface;
+
+        SettingsSegment(float top, float bottom, ThemeColors palette) {
+            this(new GradientDrawable(), palette);
+            surface.setCornerRadii(new float[]{top, top, top, top, bottom, bottom, bottom, bottom});
+        }
+
+        private SettingsSegment(GradientDrawable surface, ThemeColors palette) {
+            super(ColorStateList.valueOf(ColorUtils.setAlphaComponent(palette.menuAccent, 32)), surface, null);
+            this.surface = surface;
+            setSurfaceColor(palette.menuSurface);
+        }
+
+        void setSurfaceColor(int color) {
+            surface.setColor(color);
+        }
+    }
+
     private record AppliedPalette(java.util.List<Integer> colors, boolean heading) {}
 
     private static void apply(View view, ThemeColors c, boolean heading, java.util.List<Integer> key, boolean surfaceWindow) {
@@ -140,8 +161,9 @@ public final class ThemeViewStyler {
         if (changed) {
             if (surfaceWindow && view instanceof ViewGroup && view.getBackground() != null)
                 view.getBackground().mutate().setTint(c.menuSurface);
-            if (view.getBackground() instanceof android.graphics.drawable.RippleDrawable)
-                ((android.graphics.drawable.RippleDrawable) view.getBackground()).setColor(
+            if (view.getBackground() instanceof SettingsSegment segment) segment.setSurfaceColor(c.menuSurface);
+            if (view.getBackground() instanceof RippleDrawable ripple)
+                ripple.setColor(
                         ColorStateList.valueOf(ColorUtils.setAlphaComponent(c.menuAccent, 32)));
             if (view instanceof MaterialSwitch) {
                 MaterialSwitch toggle = (MaterialSwitch) view;

@@ -2,8 +2,12 @@
 package io.github.aroum.kazuar.inputmethod.latin.settings
 
 import android.content.Intent
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import androidx.preference.ListPreference
 import androidx.preference.Preference
+import androidx.preference.PreferenceGroupAdapter
+import androidx.recyclerview.widget.RecyclerView
 import io.github.aroum.kazuar.inputmethod.latin.R
 import io.github.aroum.kazuar.inputmethod.keyboard.KeyboardTheme
 import io.github.aroum.kazuar.inputmethod.latin.utils.DeviceProtectedUtils
@@ -31,13 +35,39 @@ class SettingsAndroid13Test {
         }
     }
 
-    @Test fun settingsOpenAndNavigateOnAndroid13() {
+    @Test fun settingsGroupRowsAndNavigateToBackup() {
         Robolectric.buildActivity(SettingsActivity::class.java).setup().use { controller ->
             val activity = controller.get()
             activity.supportFragmentManager.executePendingTransactions()
             val fragment = activity.supportFragmentManager.fragments.single() as SettingsFragment
-            val backup = Preference(activity).apply { this.fragment = BackupSettingsFragment::class.java.name }
-            assertTrue(activity.onPreferenceStartFragment(fragment, backup))
+            val list = fragment.listView
+            val adapter = list.adapter as PreferenceGroupAdapter
+            val resources = activity.resources
+            val outer = resources.getDimension(R.dimen.settings_menu_group_radius)
+            val inner = resources.getDimension(R.dimen.settings_menu_segment_radius)
+
+            fun row(position: Int): android.view.View {
+                val holder = adapter.createViewHolder(list, adapter.getItemViewType(position))
+                adapter.bindViewHolder(holder, position)
+                return holder.itemView
+            }
+
+            fun assertCorners(row: android.view.View, top: Float, bottom: Float) {
+                val surface = (row.background as RippleDrawable).getDrawable(0) as GradientDrawable
+                assertArrayEquals(floatArrayOf(top, top, top, top, bottom, bottom, bottom, bottom),
+                    surface.cornerRadii, 0f)
+            }
+
+            val advancedPosition = adapter.getPreferenceAdapterPosition("screen_advanced")
+            val backupPosition = adapter.getPreferenceAdapterPosition("screen_backup")
+            assertEquals(advancedPosition + 1, backupPosition)
+            assertCorners(row(0), outer, inner)
+            assertCorners(row(advancedPosition), inner, outer)
+            val backup = row(backupPosition)
+            assertCorners(backup, outer, outer)
+            val params = backup.layoutParams as RecyclerView.LayoutParams
+            assertEquals(resources.getDimensionPixelSize(R.dimen.settings_menu_group_gap), params.topMargin)
+            assertTrue(backup.performClick())
             activity.supportFragmentManager.executePendingTransactions()
             val screen = activity.supportFragmentManager.fragments.single() as BackupSettingsFragment
             assertNotNull(screen.findPreference<Preference>("pref_backup_all_import"))

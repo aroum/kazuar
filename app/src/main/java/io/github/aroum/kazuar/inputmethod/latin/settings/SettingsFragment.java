@@ -29,6 +29,13 @@ import android.provider.Settings.Secure;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
+import android.view.View;
+
+import androidx.preference.PreferenceGroupAdapter;
+import androidx.preference.PreferenceViewHolder;
+import androidx.recyclerview.widget.RecyclerView;
+
+import io.github.aroum.kazuar.inputmethod.keyboard.internal.CustomThemeHelper;
 
 import io.github.aroum.kazuar.inputmethod.latin.R;
 import io.github.aroum.kazuar.inputmethod.latin.utils.ApplicationUtils;
@@ -37,7 +44,7 @@ import io.github.aroum.kazuar.inputmethod.latin.utils.JniUtils;
 import io.github.aroum.kazuar.inputmethodcommon.InputMethodSettingsFragment;
 
 public final class SettingsFragment extends InputMethodSettingsFragment {
-    // We don't care about menu grouping.
+    private static final String BACKUP_SCREEN = "screen_backup";
     private static final int NO_MENU_GROUP = Menu.NONE;
     // The first menu item id and order.
     private static final int MENU_ABOUT = Menu.FIRST;
@@ -58,6 +65,42 @@ public final class SettingsFragment extends InputMethodSettingsFragment {
         if (!JniUtils.sHaveGestureLib) {
             // Screen gesture has been removed from prefs.xml
         }
+    }
+
+    @Override
+    public void onViewCreated(View view, Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        setDivider(null);
+    }
+
+    @Override
+    protected RecyclerView.Adapter<PreferenceViewHolder> onCreateAdapter(PreferenceScreen screen) {
+        return new PreferenceGroupAdapter(screen) {
+            @Override
+            public void onBindViewHolder(PreferenceViewHolder holder, int position) {
+                super.onBindViewHolder(holder, position);
+                boolean backup = BACKUP_SCREEN.equals(getItem(position).getKey());
+                boolean first = position == 0 || backup;
+                boolean last = position == getItemCount() - 1
+                        || BACKUP_SCREEN.equals(getItem(position + 1).getKey());
+                View row = holder.itemView;
+                var resources = row.getResources();
+                float outer = resources.getDimension(R.dimen.settings_menu_group_radius);
+                float inner = resources.getDimension(R.dimen.settings_menu_segment_radius);
+                row.setBackground(new ThemeViewStyler.SettingsSegment(
+                        first ? outer : inner, last ? outer : inner,
+                        CustomThemeHelper.getActiveThemeColors(row.getContext())));
+                row.setMinimumHeight(resources.getDimensionPixelSize(R.dimen.settings_menu_row_height));
+
+                int gutter = resources.getDimensionPixelSize(R.dimen.settings_menu_gutter);
+                int groupGap = resources.getDimensionPixelSize(R.dimen.settings_menu_group_gap);
+                int rowGap = resources.getDimensionPixelSize(R.dimen.settings_menu_row_gap);
+                RecyclerView.LayoutParams params = (RecyclerView.LayoutParams) row.getLayoutParams();
+                params.setMargins(gutter, position == 0 ? gutter : backup ? groupGap : rowGap,
+                        gutter, position == getItemCount() - 1 ? gutter : 0);
+                row.setLayoutParams(params);
+            }
+        };
     }
 
     @Override

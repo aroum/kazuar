@@ -2,6 +2,13 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android">
     <dimen name="settings_screen_icon_inset">16dp</dimen>
 
+    <dimen name="settings_menu_gutter">16dp</dimen>
+    <dimen name="settings_menu_row_height">64dp</dimen>
+    <dimen name="settings_menu_group_radius">24dp</dimen>
+    <dimen name="settings_menu_segment_radius">6dp</dimen>
+    <dimen name="settings_menu_group_gap">12dp</dimen>
+    <dimen name="settings_menu_row_gap">2dp</dimen>
+
     <!-- Setup wizard default fallback dimensions -->
     <dimen name="setup_title_text_size">20sp</dimen>
     <dimen name="setup_welcome_description_text_size">20sp</dimen>
