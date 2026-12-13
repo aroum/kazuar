@@ -6,6 +6,7 @@ import android.graphics.Typeface
 import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.aroum.android.common.BackupStreams
 import io.github.aroum.kazuar.inputmethod.latin.utils.DeviceProtectedUtils
 import io.github.aroum.kazuar.inputmethod.latin.utils.TypefaceUtils
 import org.json.JSONObject
@@ -23,7 +24,9 @@ class CustomFontTest {
         val context = instrumentation.targetContext
         val prefs = DeviceProtectedUtils.getSharedPreferences(context)
         val original = prefs.all
-        val bytes = instrumentation.context.assets.open("pua-test.ttf").use { it.readBytes() }
+        val bytes = instrumentation.context.assets.open("pua-test.ttf").use {
+            BackupStreams.readBounded(it, CustomFontStore.MAX_FONT_BYTES)
+        }
         var prepared: Map<String, Any>? = null
         try {
             CustomFontStore.importFont(context, prefs, ByteArrayInputStream(bytes), "PUA test.ttf")
@@ -49,7 +52,7 @@ class CustomFontTest {
             assertEquals(selected, prefs.getString(CustomFontStore.PREF_FONT, null))
             FileInputStream(File(context.createDeviceProtectedStorageContext().filesDir,
                 "custom-fonts/$selected")).use { restored ->
-                assertArrayEquals(bytes, restored.readBytes())
+                assertArrayEquals(bytes, BackupStreams.readBounded(restored, CustomFontStore.MAX_FONT_BYTES))
             }
             instrumentation.runOnMainSync {
                 val view = TextView(context)
