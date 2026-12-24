@@ -70,6 +70,8 @@ public class SettingsValues {
     // From preferences, in the same order as xml/prefs.xml:
     public final boolean mAutoCap;
     public final boolean mVibrateOn;
+    public final boolean mVibrateOnLongPress;
+    public final boolean mTriggerSingleLongPress;
     public final boolean mSoundOn;
     public final boolean mKeyPreviewPopupOn;
     public final boolean mShowsVoiceInputKey;
@@ -180,6 +182,8 @@ public class SettingsValues {
         mAutoCap = AppOverrides.value(prefs, app, AppOverrides.CAPS, prefs.getBoolean(Settings.PREF_AUTO_CAP, true))
                 && ScriptUtils.scriptSupportsUppercase(mLocale != null ? mLocale.getLanguage() : "");
         mVibrateOn = Settings.readVibrationEnabled(prefs, res);
+        mVibrateOnLongPress = prefs.getBoolean(Settings.PREF_VIBRATE_ON_LONG_PRESS, false);
+        mTriggerSingleLongPress = prefs.getBoolean(Settings.PREF_TRIGGER_SINGLE_LONG_PRESS, false);
         mSoundOn = Settings.readKeypressSoundEnabled(prefs, res);
         mKeyPreviewPopupOn = Settings.readKeyPreviewPopupEnabled(prefs, res);
         mSlidingKeyInputPreviewEnabled = prefs.getBoolean(

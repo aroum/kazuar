@@ -71,6 +71,11 @@
     <androidx.preference.PreferenceCategory
         android:title="@string/settings_category_actions">
 
+        <io.github.aroum.kazuar.inputmethod.latin.settings.MaterialSwitchPreference
+            android:key="pref_trigger_single_long_press"
+            android:title="@string/trigger_single_long_press"
+            android:defaultValue="false" />
+
         <androidx.preference.CheckBoxPreference
             android:key="pref_enable_double_tap_replacements"
             android:title="@string/pref_enable_double_taps_title"

@@ -714,4 +714,6 @@ disposition rather than other common dispositions for Latin languages. [CHAR LIM
     <string name="prefs_key_popup_dismiss_end_x_scale_settings">Key popup dismiss end X scale</string>
     <string name="prefs_key_popup_dismiss_end_y_scale_settings">Key popup dismiss end Y scale</string>
     <string name="prefs_dump_dynamic_dicts">Dump dictionary</string>
+    <string name="vibrate_on_long_press">Vibrate on long press</string>
+    <string name="trigger_single_long_press">Run a single long-press action immediately</string>
 </resources>

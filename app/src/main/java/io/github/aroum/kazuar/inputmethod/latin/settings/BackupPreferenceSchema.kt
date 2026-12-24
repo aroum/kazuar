@@ -101,6 +101,8 @@ internal object BackupPreferenceSchema {
         "theme_family" to "string",
         "theme_key_borders" to "boolean",
         "theme_variant" to "string",
+        "pref_trigger_single_long_press" to "boolean",
+        "pref_vibrate_on_long_press" to "boolean",
         "vibrate_on" to "boolean",
         "voice_mode" to "string")
 

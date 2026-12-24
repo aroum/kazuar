@@ -27,6 +27,11 @@
             android:defaultValue="@bool/config_default_vibration_enabled"
             android:persistent="true" />
 
+        <io.github.aroum.kazuar.inputmethod.latin.settings.MaterialSwitchPreference
+            android:key="pref_vibrate_on_long_press"
+            android:title="@string/vibrate_on_long_press"
+            android:defaultValue="false" />
+
         <io.github.aroum.kazuar.inputmethod.latin.settings.SeekBarDialogPreference
             android:key="pref_vibration_duration_settings"
             android:title="@string/prefs_keypress_vibration_duration_settings"

@@ -22,6 +22,7 @@ import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.os.SystemClock;
 import android.util.Log;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 
 import io.github.aroum.kazuar.inputmethod.keyboard.internal.BatchInputArbiter;
@@ -1155,28 +1156,27 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
         if (key == null) {
             return;
         }
+        final SettingsValues settings = Settings.getInstance().getCurrent();
+        final MoreKeySpec[] moreKeys = key.getMoreKeys();
         if (key.hasNoPanelAutoMoreKey()) {
-            cancelKeyTracking();
-            final MoreKeySpec moreKey = key.getMoreKeys()[0];
-            final int moreKeyCode = moreKey.mCode;
-            if (moreKeyCode == Constants.CODE_OUTPUT_TEXT) {
-                sListener.onTextInput(moreKey.mOutputText);
-                return;
-            }
-            sListener.onPressKey(moreKeyCode, 0 /* repeatCont */, true /* isSinglePointer */);
-            sListener.onCodeInput(moreKeyCode, Constants.NOT_A_COORDINATE,
-                    Constants.NOT_A_COORDINATE, false /* isKeyRepeat */);
-            sListener.onReleaseKey(moreKeyCode, false /* withSliding */);
+            sendLongPressKey(moreKeys[0], settings);
             return;
         }
         final int code = key.getCode();
-        if (code == Constants.CODE_SPACE&&Settings.getInstance().getCurrent().mSpaceForLangChange || code == Constants.CODE_LANGUAGE_SWITCH) {
+        if ((code == Constants.CODE_SPACE && settings.mSpaceForLangChange)
+                || code == Constants.CODE_LANGUAGE_SWITCH) {
             // Long pressing the space key invokes IME switcher dialog.
             if (sListener.onCustomRequest(Constants.CUSTOM_CODE_SHOW_INPUT_METHOD_PICKER)) {
+                performLongPressHaptic(settings);
                 cancelKeyTracking();
                 sListener.onReleaseKey(code, false /* withSliding */);
                 return;
             }
+        }
+
+        if (settings.mTriggerSingleLongPress && moreKeys != null && moreKeys.length == 1) {
+            sendLongPressKey(moreKeys[0], settings);
+            return;
         }
 
         setReleasedKeyGraphics(key, false /* withAnimation */);
@@ -1188,6 +1188,27 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
         final int translatedY = moreKeysPanel.translateY(mLastY);
         moreKeysPanel.onDownEvent(translatedX, translatedY, mPointerId, SystemClock.uptimeMillis());
         mMoreKeysPanel = moreKeysPanel;
+        performLongPressHaptic(settings);
+    }
+
+    private void performLongPressHaptic(final SettingsValues settings) {
+        if (settings.mVibrateOnLongPress) {
+            sDrawingProxy.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        }
+    }
+
+    private void sendLongPressKey(final MoreKeySpec moreKey, final SettingsValues settings) {
+        performLongPressHaptic(settings);
+        cancelKeyTracking();
+        final int code = moreKey.mCode;
+        if (code == Constants.CODE_OUTPUT_TEXT) {
+            sListener.onTextInput(moreKey.mOutputText);
+            return;
+        }
+        sListener.onPressKey(code, 0 /* repeatCont */, true /* isSinglePointer */);
+        sListener.onCodeInput(code, Constants.NOT_A_COORDINATE,
+                Constants.NOT_A_COORDINATE, false /* isKeyRepeat */);
+        sListener.onReleaseKey(code, false /* withSliding */);
     }
 
     private void cancelKeyTracking() {

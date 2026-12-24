@@ -398,4 +398,6 @@
     <string name="debug_dump_history">Выгрузить словарь истории ввода</string>
     <string name="debug_dump_user">Выгрузить личный словарь</string>
     <string name="debug_dump_contacts">Выгрузить словарь контактов</string>
+    <string name="vibrate_on_long_press">Вибрация при длительном удержании</string>
+    <string name="trigger_single_long_press">Сразу выполнять единственное действие удержания</string>
 </resources>
