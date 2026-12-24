@@ -76,7 +76,7 @@ public class RichInputMethodManager {
         return sInstance;
     }
 
-    public static void init(final Context context) {
+    public static synchronized void init(final Context context) {
         sInstance.initInternal(context);
     }
 
