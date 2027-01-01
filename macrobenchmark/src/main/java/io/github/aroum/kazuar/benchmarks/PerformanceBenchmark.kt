@@ -214,6 +214,32 @@ class PerformanceBenchmark {
         checkReady("en_US")
     }
 
+    @Test fun keyboardTypingWithHistory() = benchmark.measureRepeated(
+        packageName = PACKAGE,
+        metrics = listOf(FrameTimingMetric(), TraceSectionMetric("Kazuar.keyInput")),
+        compilationMode = CompilationMode.Full(),
+        iterations = iterations,
+        setupBlock = {
+            selectKeyboard(ENGLISH_SUBTYPE)
+            startActivityAndWait(editorIntent())
+            editor().click()
+            key("a")
+            awaitReady("en_US")
+            // Warm up personalized history and touch samples before the measured pass.
+            for (letter in "test test test ") {
+                pressKey(if (letter == ' ') "Space" else letter.toString())
+            }
+            awaitText("test test test ")
+            snapshot("typing-history")
+        }
+    ) {
+        for (letter in "test test test") {
+            pressKey(if (letter == ' ') "Space" else letter.toString())
+        }
+        awaitText("test test test test test test")
+        checkReady("en_US")
+    }
+
     @Test fun keyboardTypingRussian() = benchmark.measureRepeated(
         packageName = PACKAGE,
         metrics = listOf(FrameTimingMetric(), TraceSectionMetric("Kazuar.keyInput")),

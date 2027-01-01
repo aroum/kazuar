@@ -7,8 +7,8 @@ import os
 from pathlib import Path
 import sys
 
-SCENARIOS = {"coldStartup", "keyboardShow", "keyboardTyping", "keyboardTypingRussian",
-             "keyboardDeletion"}
+SCENARIOS = {"coldStartup", "keyboardShow", "keyboardTyping", "keyboardTypingWithHistory",
+             "keyboardTypingRussian", "keyboardDeletion"}
 
 
 def summarize(source: Path, destination: Path) -> bool:

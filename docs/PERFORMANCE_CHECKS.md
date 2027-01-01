@@ -26,6 +26,9 @@ normal client application does.
   Dictionary loading and initial input-view creation occur during setup.
 - `keyboardTyping` taps the actual English keyboard to enter `test test test`
   and checks the resulting text and active `en_US` dictionary status.
+- `keyboardTypingWithHistory` warms up personalized history by typing
+  `test test test ` during setup, then measures typing `test test test` again
+  with active `en_US` dictionary status.
 - `keyboardTypingRussian` pins the Russian (`ru`) subtype, taps the Russian
   keyboard to enter `как дела`, and checks the resulting text and active `ru`
   dictionary status.
