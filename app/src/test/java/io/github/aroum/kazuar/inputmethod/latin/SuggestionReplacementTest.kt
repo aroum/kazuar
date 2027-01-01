@@ -27,4 +27,18 @@ class SuggestionReplacementTest {
         assertTrue(Suggest.splitCandidateScore(255) == 250_000)
         assertTrue(Suggest.splitCandidateScore(1000) == 250_000)
     }
+    @Test fun explicitRussianYoTakesPrecedenceOverDisplayPreference() {
+        assertFalse(Suggest.shouldFoldRussianYo("всё", true))
+        assertFalse(Suggest.shouldFoldRussianYo("ВСЁ", true))
+        assertTrue(Suggest.shouldFoldRussianYo("все", true))
+        assertFalse(Suggest.shouldFoldRussianYo("все", false))
+    }
+
+    @Test fun RussianYoAlternativesPreserveCaseAndOtherLetters() {
+        assertTrue(Suggest.differsOnlyByRussianYo("все", "всё"))
+        assertTrue(Suggest.differsOnlyByRussianYo("ЕЩЕ", "ЕЩЁ"))
+        assertFalse(Suggest.differsOnlyByRussianYo("Все", "всё"))
+        assertFalse(Suggest.differsOnlyByRussianYo("лес", "лёд"))
+        assertFalse(Suggest.differsOnlyByRussianYo("все", "все"))
+    }
 }

@@ -291,8 +291,9 @@ public final class Suggest {
             final SettingsValuesForSuggestion settingsValuesForSuggestion,
             final int inputStyleIfNotPrediction, final boolean isCorrectionEnabled,
             final int sequenceNumber, final OnGetSuggestedWordsCallback callback) {
-        final boolean replaceYo = settingsValuesForSuggestion != null
-                && settingsValuesForSuggestion.mReplaceYoWithYe;
+        final String typedWordString = wordComposer.getTypedWord();
+        final boolean replaceYo = shouldFoldRussianYo(typedWordString,
+                settingsValuesForSuggestion != null && settingsValuesForSuggestion.mReplaceYoWithYe);
         final boolean splitSpaceNeighborWords = settingsValuesForSuggestion != null
                 && settingsValuesForSuggestion.mSplitSpaceNeighborWords;
         final boolean resultsArePredictions = !wordComposer.isComposingWord();
@@ -322,7 +323,6 @@ public final class Suggest {
             }
         }
 
-        final String typedWordString = wordComposer.getTypedWord();
         final int trailingSingleQuotesCount =
                 StringUtils.getTrailingSingleQuotesCount(typedWordString);
         final String consideredWord = trailingSingleQuotesCount > 0
@@ -390,7 +390,11 @@ public final class Suggest {
                 && keyboard.mId.mMode != KeyboardId.MODE_URL
                 && keyboard.mId.mMode != KeyboardId.MODE_EMAIL
                 && mDictionaryFacilitator.hasAtLeastOneInitializedMainDictionary();
-        final boolean hasAutoCorrection = canAutoCorrect && isAutoCorrectionCandidate(
+        final boolean preservesRussianSpelling = replacement == null
+                || !differsOnlyByRussianYo(consideredWord, replacement.mWord)
+                || !mDictionaryFacilitator.isValidSuggestionWord(consideredWord);
+        final boolean hasAutoCorrection = canAutoCorrect && preservesRussianSpelling
+                && isAutoCorrectionCandidate(
                 replacement, suggestionsContainer.size() > 1 ? suggestionsContainer.get(1) : null,
                 consideredWord, settingsValuesForSuggestion);
 
@@ -579,6 +583,18 @@ public final class Suggest {
                 || -1 == info.mWord.indexOf(Constants.CODE_SPACE);
     }
 
+    static boolean shouldFoldRussianYo(final String typedWord, final boolean prefersYe) {
+        return prefersYe && typedWord.indexOf('ё') < 0 && typedWord.indexOf('Ё') < 0;
+    }
+
+    static boolean differsOnlyByRussianYo(final String typedWord, final String candidate) {
+        return !typedWord.equals(candidate) && foldRussianYo(typedWord).equals(foldRussianYo(candidate));
+    }
+
+    private static String foldRussianYo(final String word) {
+        return word.replace('ё', 'е').replace('Ё', 'Е');
+    }
+
     /* package for test */ static SuggestedWordInfo getTransformedSuggestedWordInfo(
             final SuggestedWordInfo wordInfo, final Locale locale, final boolean isAllUpperCase,
             final boolean isOnlyFirstCharCapitalized, final int trailingSingleQuotesCount,
@@ -600,8 +616,8 @@ public final class Suggest {
             sb.appendCodePoint(Constants.CODE_SINGLE_QUOTE);
         }
         String transformedWord = sb.toString();
-        if (replaceYoWithYe && (transformedWord.indexOf('ё') >= 0 || transformedWord.indexOf('Ё') >= 0)) {
-            transformedWord = transformedWord.replace('ё', 'е').replace('Ё', 'Е');
+        if (replaceYoWithYe) {
+            transformedWord = foldRussianYo(transformedWord);
         }
         return new SuggestedWordInfo(transformedWord, wordInfo.mPrevWordsContext,
                 wordInfo.mScore, wordInfo.mKindAndFlags,
