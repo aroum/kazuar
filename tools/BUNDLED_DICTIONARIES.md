@@ -33,6 +33,16 @@ wordlists already include those additions. Use
 source. Use `tools/deduplicate-dictionary-bigrams.py` to keep one record per
 source/target pair while preserving the highest supplied frequency.
 
+## Checksums
+
+Current reproducible build inputs and compiled V202 resources (SHA-256):
+
+- `dictionaries/ru_wordlist.combined.gz`: `25c21a9a0223fe14d91751717727554e1eb04f79559f930f9aefde9bdf11be6f`
+- `dictionaries/en_wordlist.combined.gz`: `53025bd79089eb75ace355ee8e51c3a52f493ca16c82bb32c06f87311f78093f`
+- `dictionaries/conversational-additions.json`: `39dfcefb7e5d824ee6e7fd67573116c9dfca3ac46c359238101766597ab8a10b`
+- `app/src/main/res/raw/main_ru.dict` (3.0 MiB): `9c01d7c48f3a73375acf7fcd25c6d8d2152c1fc1f3af704e400bb313ec03d184`
+- `app/src/main/res/raw/main_en.dict` (2.8 MiB): `30a3d249aefc38b84eeb681cf619b43a667eff1017d11f9bc0c44af97a503c2d`
+
 ## Verify output
 
 ```sh
