@@ -1796,6 +1796,11 @@ public final class InputLogic {
         mDictionaryFacilitator.addToUserHistory(suggestion, wasAutoCapitalized,
                 ngramContext, timeStampInSeconds, settingsValues.mBlockPotentiallyOffensive,
                 typedAsIs, explicitlyConfirmed);
+        if ((typedAsIs || mDictionaryFacilitator.isValidSuggestionWord(suggestion))
+                && suggestion.indexOf(' ') < 0) {
+            mDictionaryFacilitator.recordAppWord(
+                    settingsValues.mInputAttributes.mTargetApplicationPackageName, suggestion);
+        }
         mSuggest.clearPredictionCache();
     }
 

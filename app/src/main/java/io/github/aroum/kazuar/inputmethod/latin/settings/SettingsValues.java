@@ -327,7 +327,8 @@ public class SettingsValues {
         mSwipeRightAction = parseIntPref(prefs, "pref_swipe_right_action", -341);
 
         mSettingsValuesForSuggestion = new SettingsValuesForSuggestion(
-                mBlockPotentiallyOffensive, mReplaceYoWithYe, mSplitSpaceNeighborWords, mEnableMacroReplacements);
+                mBlockPotentiallyOffensive, mReplaceYoWithYe, mSplitSpaceNeighborWords,
+                mEnableMacroReplacements, mInputAttributes.mTargetApplicationPackageName);
     }
 
     public boolean isMetricsLoggingEnabled() {

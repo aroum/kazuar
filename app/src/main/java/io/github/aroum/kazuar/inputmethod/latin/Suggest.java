@@ -296,11 +296,13 @@ public final class Suggest {
                 settingsValuesForSuggestion != null && settingsValuesForSuggestion.mReplaceYoWithYe);
         final boolean splitSpaceNeighborWords = settingsValuesForSuggestion != null
                 && settingsValuesForSuggestion.mSplitSpaceNeighborWords;
+        final String applicationPackage = settingsValuesForSuggestion == null
+                ? null : settingsValuesForSuggestion.mApplicationPackage;
         final boolean resultsArePredictions = !wordComposer.isComposingWord();
         if (resultsArePredictions && mDictionaryFacilitator.hasAtLeastOneInitializedMainDictionary()) {
             final Locale locale = mDictionaryFacilitator.getLocale();
             final String contextStr = ngramContext != null ? ngramContext.extractPrevWordsContext() : "";
-            final String cacheKey = (locale != null ? locale.toLanguageTag() : "") + ":" + replaceYo + ":" + contextStr;
+            final String cacheKey = (locale != null ? locale.toLanguageTag() : "") + ":" + replaceYo + ":" + applicationPackage + ":" + contextStr;
             final PredictionCacheEntry cached = mPredictionCache.get(cacheKey);
             if (cached != null) {
                 final ArrayList<SuggestedWordInfo> suggestionsList = new ArrayList<>(cached.mSuggestionsList);
@@ -398,6 +400,9 @@ public final class Suggest {
                 replacement, suggestionsContainer.size() > 1 ? suggestionsContainer.get(1) : null,
                 consideredWord, settingsValuesForSuggestion);
 
+        rankForApplication(suggestionsContainer, applicationPackage,
+                hasAutoCorrection, consideredWord, settingsValuesForSuggestion);
+
         final SuggestedWordInfo typedWordInfo = new SuggestedWordInfo(typedWordString,
                 "" /* prevWordsContext */, SuggestedWordInfo.MAX_SCORE,
                 SuggestedWordInfo.KIND_TYPED,
@@ -428,7 +433,7 @@ public final class Suggest {
 
         if (resultsArePredictions && mDictionaryFacilitator.hasAtLeastOneInitializedMainDictionary()) {
             final String contextStr = ngramContext != null ? ngramContext.extractPrevWordsContext() : "";
-            final String cacheKey = (locale != null ? locale.toLanguageTag() : "") + ":" + replaceYo + ":" + contextStr;
+            final String cacheKey = (locale != null ? locale.toLanguageTag() : "") + ":" + replaceYo + ":" + applicationPackage + ":" + contextStr;
             mPredictionCache.put(cacheKey, new PredictionCacheEntry(
                     new ArrayList<>(suggestionsList),
                     suggestionResults.mRawSuggestions != null
@@ -556,6 +561,34 @@ public final class Suggest {
      * @param info the suggestion info
      * @return whether it's fine to auto-correct to this.
      */
+    private void rankForApplication(final ArrayList<SuggestedWordInfo> candidates,
+            final String app, final boolean alreadyAllowsReplacement, final String typed,
+            final SettingsValuesForSuggestion settings) {
+        if (app == null || candidates.size() < 2) return;
+        final SuggestedWordInfo original = candidates.get(0);
+        if (original.isKindOf(SuggestedWordInfo.KIND_SHORTCUT)
+                || original.isKindOf(SuggestedWordInfo.KIND_WHITELIST)) return;
+        final java.util.IdentityHashMap<SuggestedWordInfo, Long> scores = new java.util.IdentityHashMap<>();
+        boolean hasBonus = false;
+        for (final SuggestedWordInfo candidate : candidates) {
+            final int bonus = mDictionaryFacilitator.getAppWordBonus(app, candidate.mWord);
+            scores.put(candidate, (long) candidate.mScore + bonus);
+            hasBonus |= bonus > 0;
+        }
+        if (!hasBonus) return;
+        candidates.sort((first, second) -> Long.compare(scores.get(second), scores.get(first)));
+        final SuggestedWordInfo highest = candidates.get(0);
+        if (alreadyAllowsReplacement && highest != original
+                && (highest.isKindOf(SuggestedWordInfo.KIND_SHORTCUT)
+                        || highest.isKindOf(SuggestedWordInfo.KIND_WHITELIST)
+                        || (differsOnlyByRussianYo(typed, highest.mWord)
+                                && mDictionaryFacilitator.isValidSuggestionWord(typed))
+                        || !isAutoCorrectionCandidate(highest, null, typed, settings))) {
+            candidates.remove(original);
+            candidates.add(0, original);
+        }
+    }
+
     boolean isAutoCorrectionCandidate(final SuggestedWordInfo replacement,
             final SuggestedWordInfo runnerUp,
             final String consideredWord, final SettingsValuesForSuggestion settings) {

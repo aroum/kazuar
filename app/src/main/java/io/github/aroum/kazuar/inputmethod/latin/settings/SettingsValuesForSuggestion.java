@@ -21,10 +21,19 @@ public class SettingsValuesForSuggestion {
     public final boolean mReplaceYoWithYe;
     public final boolean mSplitSpaceNeighborWords;
     public final boolean mEnableMacroReplacements;
+    public final String mApplicationPackage;
 
     public SettingsValuesForSuggestion(final boolean blockPotentiallyOffensive,
             final boolean replaceYoWithYe, final boolean splitSpaceNeighborWords,
             final boolean enableMacroReplacements) {
+        this(blockPotentiallyOffensive, replaceYoWithYe, splitSpaceNeighborWords,
+                enableMacroReplacements, null);
+    }
+
+    public SettingsValuesForSuggestion(final boolean blockPotentiallyOffensive,
+            final boolean replaceYoWithYe, final boolean splitSpaceNeighborWords,
+            final boolean enableMacroReplacements, final String applicationPackage) {
+        mApplicationPackage = applicationPackage;
         mBlockPotentiallyOffensive = blockPotentiallyOffensive;
         mReplaceYoWithYe = replaceYoWithYe;
         mSplitSpaceNeighborWords = splitSpaceNeighborWords;

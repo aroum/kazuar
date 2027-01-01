@@ -154,6 +154,12 @@ public interface DictionaryFacilitator {
             final boolean blockPotentiallyOffensive, final boolean typedAsIs,
             final boolean explicitlyConfirmed);
 
+    default void recordAppWord(final String app, final String word) {}
+
+    default int getAppWordBonus(final String app, final String word) {
+        return 0;
+    }
+
     default void recordCorrectionRejection(final String typed, final String replacement) {}
 
     default int getCorrectionRejections(final String typed, final String replacement) {
