@@ -47,6 +47,22 @@ class AppOverridesTest {
         }
         return SettingsValues(context, prefs, context.resources, InputAttributes(info, true, context.packageName))
     }
+    @Test fun correctionLevelDefaultsToBalancedOnFreshInstallAndSurvivesUpdates() {
+        val key = Settings.PREF_AUTO_CORRECTION_CONFIDENCE
+        Settings.initializeAutoCorrectionConfidence(prefs, context.resources, 100, 100)
+        assertEquals("1", prefs.getString(key, null))
+        Settings.initializeAutoCorrectionConfidence(prefs, context.resources, 100, 200)
+        assertEquals("1", prefs.getString(key, null))
+
+        prefs.edit().remove(key).commit()
+        Settings.initializeAutoCorrectionConfidence(prefs, context.resources, 100, 200)
+        assertEquals("0", prefs.getString(key, null))
+
+        prefs.edit().putString(key, "2").commit()
+        Settings.initializeAutoCorrectionConfidence(prefs, context.resources, 100, 200)
+        assertEquals("2", prefs.getString(key, null))
+    }
+
     @Test fun learningAndPersonalizedSuggestionsAreIndependentWithCorrectionOff() {
         prefs.edit().putBoolean(Settings.PREF_AUTO_CORRECTION, false).commit()
         assertTrue(values(restricted = false).mLearnWords)

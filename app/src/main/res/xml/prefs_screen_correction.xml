@@ -56,7 +56,7 @@
             android:summary="%s"
             android:entries="@array/auto_correction_threshold_modes"
             android:entryValues="@array/auto_correction_threshold_mode_indexes"
-            android:defaultValue="@string/auto_correction_threshold_mode_index_modest" />
+            android:defaultValue="@string/auto_correction_threshold_mode_index_aggressive" />
 
         <androidx.preference.CheckBoxPreference
             android:key="auto_cap"
