@@ -30,6 +30,7 @@ import io.github.aroum.kazuar.inputmethod.latin.common.ComposedData;
 import io.github.aroum.kazuar.inputmethod.latin.common.Constants;
 import io.github.aroum.kazuar.inputmethod.latin.common.StringUtils;
 import io.github.aroum.kazuar.inputmethod.latin.permissions.PermissionsUtil;
+import io.github.aroum.kazuar.inputmethod.latin.personalization.PendingWords;
 import io.github.aroum.kazuar.inputmethod.latin.personalization.UserHistoryDictionary;
 import io.github.aroum.kazuar.inputmethod.latin.settings.SettingsValuesForSuggestion;
 import io.github.aroum.kazuar.inputmethod.latin.utils.ExecutorUtils;
@@ -106,6 +107,7 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
     }
 
 
+    private volatile PendingWords mPendingWords;
     private volatile boolean mHistorySuggestionsEnabled = true;
 
     @Override
@@ -333,6 +335,12 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
         final Context context = androidx.core.os.UserManagerCompat.isUserUnlocked(originalContext)
                 ? originalContext : androidx.core.content.ContextCompat.createDeviceProtectedStorageContext(originalContext);
 
+        if (context == originalContext && mPendingWords == null && usePersonalizedDicts) {
+            mPendingWords = new PendingWords(
+                    originalContext.getSharedPreferences(
+                            PendingWords.PREFERENCES_NAME,
+                            Context.MODE_PRIVATE));
+        }
         final HashSet<String> subDictTypesToUse = new HashSet<>();
         subDictTypesToUse.add(Dictionary.TYPE_USER);
 
@@ -546,7 +554,8 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
 
     public void addToUserHistory(final String suggestion, final boolean wasAutoCapitalized,
             @Nonnull final NgramContext ngramContext, final long timeStampInSeconds,
-            final boolean blockPotentiallyOffensive) {
+            final boolean blockPotentiallyOffensive, final boolean typedAsIs,
+            final boolean explicitlyConfirmed) {
         // Update the spelling cache before learning. Words that are not yet added to user history
         // and appear in no other language model are not considered valid.
         putWordIntoValidSpellingWordCache("addToUserHistory", suggestion);
@@ -558,7 +567,7 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
             final boolean wasCurrentWordAutoCapitalized = (i == 0) && wasAutoCapitalized;
             addWordToUserHistory(mDictionaryGroup, ngramContextForCurrentWord, currentWord,
                     wasCurrentWordAutoCapitalized, (int) timeStampInSeconds,
-                    blockPotentiallyOffensive);
+                    blockPotentiallyOffensive, typedAsIs, explicitlyConfirmed);
             ngramContextForCurrentWord =
                     ngramContextForCurrentWord.getNextNgramContext(new WordInfo(currentWord));
         }
@@ -589,7 +598,8 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
 
     private void addWordToUserHistory(final DictionaryGroup dictionaryGroup,
             final NgramContext ngramContext, final String word, final boolean wasAutoCapitalized,
-            final int timeStampInSeconds, final boolean blockPotentiallyOffensive) {
+            final int timeStampInSeconds, final boolean blockPotentiallyOffensive,
+            final boolean typedAsIs, final boolean explicitlyConfirmed) {
         final ExpandableBinaryDictionary userHistoryDictionary =
                 dictionaryGroup.getSubDict(Dictionary.TYPE_USER_HISTORY);
         if (userHistoryDictionary == null || !isForLocale(userHistoryDictionary.mLocale)) {
@@ -631,9 +641,16 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
                 secondWord = word;
             }
         }
-        // We demote unrecognized words (frequency < 0, below) by specifying them as "invalid".
-        // We don't add words with 0-frequency (assuming they would be profanity etc.).
-        final boolean isValid = maxFreq > 0;
+        final PendingWords pendingWords = mPendingWords;
+        final boolean alreadyLearned = userHistoryDictionary.isValidWord(secondWord);
+        boolean isValid = maxFreq > 0 || alreadyLearned;
+        if (!isValid && maxFreq < 0) {
+            if (!typedAsIs || pendingWords == null || secondWord.isEmpty()
+                    || secondWord.codePointCount(0, secondWord.length()) > 48) return;
+            isValid = pendingWords.confirm(dictionaryGroup.mLocale, secondWord,
+                    Integer.toUnsignedLong(timeStampInSeconds), explicitlyConfirmed);
+            if (!isValid) return;
+        }
         UserHistoryDictionary.addToDictionary(userHistoryDictionary, ngramContext, secondWord,
                 isValid, timeStampInSeconds);
     }
@@ -649,6 +666,12 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
     public void unlearnFromUserHistory(final String word,
             @Nonnull final NgramContext ngramContext, final long timeStampInSeconds,
             final int eventType) {
+        final PendingWords pendingWords = mPendingWords;
+        final Locale locale = getLocale();
+        if (pendingWords != null && locale != null) {
+            pendingWords.forget(locale, word);
+            pendingWords.forget(locale, word.toLowerCase(locale));
+        }
         // TODO: Decide whether or not to remove the word on EVENT_BACKSPACE.
         if (eventType != Constants.EVENT_BACKSPACE) {
             removeWord(Dictionary.TYPE_USER_HISTORY, word);

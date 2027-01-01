@@ -449,7 +449,7 @@ public final class InputLogic {
                 final int timeStampInSeconds = (int)TimeUnit.MILLISECONDS.toSeconds(
                         System.currentTimeMillis());
                 performAdditionToUserHistoryDictionary(settingsValues, mWordBeingCorrectedByCursor,
-                        NgramContext.EMPTY_PREV_WORDS_INFO);
+                        NgramContext.EMPTY_PREV_WORDS_INFO, false, false);
             }
         } else {
             // resetEntireInputState calls resetCachesUponCursorMove, but forcing the
@@ -1778,7 +1778,8 @@ public final class InputLogic {
     }
 
     private void performAdditionToUserHistoryDictionary(final SettingsValues settingsValues,
-            final String suggestion, @Nonnull final NgramContext ngramContext) {
+            final String suggestion, @Nonnull final NgramContext ngramContext,
+            final boolean typedAsIs, final boolean explicitlyConfirmed) {
         if (!settingsValues.mLearnWords) return;
         if (mConnection.hasSlowInputConnection()) {
             // Since we don't unlearn when the user backspaces on a slow InputConnection,
@@ -1793,7 +1794,8 @@ public final class InputLogic {
         final int timeStampInSeconds = (int)TimeUnit.MILLISECONDS.toSeconds(
                 System.currentTimeMillis());
         mDictionaryFacilitator.addToUserHistory(suggestion, wasAutoCapitalized,
-                ngramContext, timeStampInSeconds, settingsValues.mBlockPotentiallyOffensive);
+                ngramContext, timeStampInSeconds, settingsValues.mBlockPotentiallyOffensive,
+                typedAsIs, explicitlyConfirmed);
         mSuggest.clearPredictionCache();
     }
 
@@ -2551,7 +2553,11 @@ public final class InputLogic {
             startTimeMillis = System.currentTimeMillis();
         }
         // Add the word to the user history dictionary
-        performAdditionToUserHistoryDictionary(settingsValues, chosenWord, ngramContext);
+        final boolean typedAsIs = !mWordComposer.isBatchMode() && !mWordComposer.isResumed()
+                && chosenWord.contentEquals(chosenWordWithSuggestions)
+                && chosenWord.equals(mWordComposer.getTypedWord());
+        performAdditionToUserHistoryDictionary(settingsValues, chosenWord, ngramContext,
+                typedAsIs, typedAsIs && commitType == LastComposedWord.COMMIT_TYPE_MANUAL_PICK);
         if (DebugFlags.DEBUG_ENABLED) {
             long runTimeMillis = System.currentTimeMillis() - startTimeMillis;
             Log.d(TAG, "commitChosenWord() : " + runTimeMillis + " ms to run "
