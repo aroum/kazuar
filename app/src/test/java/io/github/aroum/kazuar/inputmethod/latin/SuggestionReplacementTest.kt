@@ -41,4 +41,26 @@ class SuggestionReplacementTest {
         assertFalse(Suggest.differsOnlyByRussianYo("лес", "лёд"))
         assertFalse(Suggest.differsOnlyByRussianYo("все", "все"))
     }
+
+    @Test fun weakOrUnscoredCandidatesNeverTriggerAutoReplacement() {
+        val enabled = SettingsValuesForSuggestion(false, false, false, true)
+        val urlLike = SuggestedWordInfo("example.org", "", 10, SuggestedWordInfo.KIND_CORRECTION,
+            Dictionary.DICTIONARY_USER_TYPED, SuggestedWordInfo.NOT_AN_INDEX,
+            SuggestedWordInfo.NOT_A_CONFIDENCE)
+        val numeric = SuggestedWordInfo("12345", "", 10, SuggestedWordInfo.KIND_CORRECTION,
+            Dictionary.DICTIONARY_USER_TYPED, SuggestedWordInfo.NOT_AN_INDEX,
+            SuggestedWordInfo.NOT_A_CONFIDENCE)
+
+        suggest.setAutoCorrectionThreshold(0.067f)
+        assertFalse(suggest.isAutoCorrectionCandidate(null, null, "https://example.com", enabled))
+        assertFalse(suggest.isAutoCorrectionCandidate(urlLike, null, "example.com", enabled))
+        assertFalse(suggest.isAutoCorrectionCandidate(numeric, null, "1234", enabled))
+    }
+
+    @Test fun shortcutPermissionDoesNotOverrideNullReplacement() {
+        val enabled = SettingsValuesForSuggestion(false, false, false, true)
+        val disabled = SettingsValuesForSuggestion(false, false, false, false)
+        assertFalse(suggest.isAutoCorrectionCandidate(null, null, "manual", enabled))
+        assertFalse(suggest.isAutoCorrectionCandidate(null, null, "manual", disabled))
+    }
 }
