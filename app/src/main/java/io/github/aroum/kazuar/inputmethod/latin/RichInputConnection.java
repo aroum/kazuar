@@ -588,6 +588,24 @@ public final class RichInputConnection {
         }
     }
 
+    public boolean expandCompositionBeforeCursor(final String expectedText) {
+        if (!isCursorPositionKnown() || hasSelection()
+                || expectedText.length() > mExpectedSelEnd) return false;
+        final int start = mExpectedSelEnd - expectedText.length();
+        final CharSequence liveText = getCurrentTextBeforeCursor(
+                Math.max(expectedText.length(), Constants.EDITOR_CONTENTS_CACHE_SIZE));
+        if (liveText == null || liveText.length() < expectedText.length()
+                || !TextUtils.equals(expectedText,
+                        liveText.subSequence(liveText.length() - expectedText.length(), liveText.length()))
+                || !isConnected() || !mIC.setComposingRegion(start, mExpectedSelEnd)) return false;
+        mCommittedTextBeforeComposingText.setLength(0);
+        mCommittedTextBeforeComposingText.append(liveText, 0, liveText.length() - expectedText.length());
+        mComposingText.setLength(0);
+        mComposingText.append(expectedText);
+        mComposingRegionStart = start;
+        return true;
+    }
+
     public void setComposingRegion(final int start, final int end) {
         if (DEBUG_BATCH_NESTING) checkBatchEdit();
         if (DEBUG_PREVIOUS_TEXT) checkConsistencyForDebug();
