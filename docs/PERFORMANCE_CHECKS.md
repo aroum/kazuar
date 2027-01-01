@@ -25,7 +25,10 @@ normal client application does.
 - `keyboardShow` shows a previously prepared keyboard in the benchmark editor.
   Dictionary loading and initial input-view creation occur during setup.
 - `keyboardTyping` taps the actual English keyboard to enter `test test test`
-  and checks the resulting text.
+  and checks the resulting text and active `en_US` dictionary status.
+- `keyboardTypingRussian` pins the Russian (`ru`) subtype, taps the Russian
+  keyboard to enter `как дела`, and checks the resulting text and active `ru`
+  dictionary status.
 - `keyboardDeletion` deletes `testing` from `one testing` through the actual
   Delete key and checks that `one ` remains.
 

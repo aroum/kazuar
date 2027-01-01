@@ -42,7 +42,7 @@ class PerformanceBenchmark {
         selectKeyboard()
     }
 
-    private fun selectKeyboard() {
+    private fun selectKeyboard(subtypeId: Int = ENGLISH_SUBTYPE) {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         automation.serviceInfo = automation.serviceInfo.apply {
             flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
@@ -58,10 +58,10 @@ class PerformanceBenchmark {
         } while (SystemClock.uptimeMillis() < deadline)
         check(IME in methods) { "Profiling IME was not registered: $methods" }
         device.executeShellCommand("ime enable $IME")
-        // Pin the declared en_US subtype, rather than relying on implicit selection.
-        device.executeShellCommand("settings put secure enabled_input_methods $IME;$ENGLISH_SUBTYPE")
+        // Pin the declared subtype explicitly, rather than relying on implicit selection.
+        device.executeShellCommand("settings put secure enabled_input_methods $IME;$subtypeId")
         device.executeShellCommand("ime set $IME")
-        device.executeShellCommand("settings put secure selected_input_method_subtype $ENGLISH_SUBTYPE")
+        device.executeShellCommand("settings put secure selected_input_method_subtype $subtypeId")
         val selected = device.executeShellCommand("settings get secure default_input_method").trim()
         check(selected == IME) { "Expected $IME, selected $selected" }
         device.executeShellCommand("am wait-for-broadcast-idle")
@@ -115,24 +115,26 @@ class PerformanceBenchmark {
     private fun status(): String =
         device.executeShellCommand("content query --uri content://$PACKAGE.performance")
 
-    private fun ready(status: String) =
-        listOf("locale=en_US", "main_dictionary=1", "slow_connection=0",
+    private fun ready(status: String, expectedLocale: String = "en_US") =
+        listOf("locale=$expectedLocale", "main_dictionary=1", "slow_connection=0",
             "suggestions=1", "learning=1").all { it in status }
 
-    private fun awaitReady() {
+    private fun awaitReady(expectedLocale: String = "en_US") {
         val deadline = SystemClock.uptimeMillis() + 15_000
         var state: String
         do {
             state = status()
-            if (ready(state)) return
+            if (ready(state, expectedLocale)) return
             SystemClock.sleep(50)
         } while (SystemClock.uptimeMillis() < deadline)
-        error("IME is not ready for measurement: $state")
+        error("IME is not ready for measurement ($expectedLocale): $state")
     }
 
-    private fun checkReady() {
+    private fun checkReady(expectedLocale: String = "en_US") {
         val state = status()
-        check(ready(state)) { "Measured IME path is incomplete: $state" }
+        check(ready(state, expectedLocale)) {
+            "Measured IME path is incomplete ($expectedLocale): $state"
+        }
     }
 
     private var snapshotIndex = 0
@@ -197,11 +199,11 @@ class PerformanceBenchmark {
         compilationMode = CompilationMode.Full(),
         iterations = iterations,
         setupBlock = {
-            selectKeyboard()
+            selectKeyboard(ENGLISH_SUBTYPE)
             startActivityAndWait(editorIntent())
             editor().click()
             key("a")
-            awaitReady()
+            awaitReady("en_US")
             snapshot("typing")
         }
     ) {
@@ -209,7 +211,28 @@ class PerformanceBenchmark {
             pressKey(if (letter == ' ') "Space" else letter.toString())
         }
         awaitText("test test test")
-        checkReady()
+        checkReady("en_US")
+    }
+
+    @Test fun keyboardTypingRussian() = benchmark.measureRepeated(
+        packageName = PACKAGE,
+        metrics = listOf(FrameTimingMetric(), TraceSectionMetric("Kazuar.keyInput")),
+        compilationMode = CompilationMode.Full(),
+        iterations = iterations,
+        setupBlock = {
+            selectKeyboard(RUSSIAN_SUBTYPE)
+            startActivityAndWait(editorIntent())
+            editor().click()
+            key("а")
+            awaitReady("ru")
+            snapshot("typing-ru")
+        }
+    ) {
+        for (letter in "как дела") {
+            pressKey(if (letter == ' ') "Space" else letter.toString())
+        }
+        awaitText("как дела")
+        checkReady("ru")
     }
 
     @Test fun keyboardDeletion() = benchmark.measureRepeated(
@@ -235,7 +258,8 @@ class PerformanceBenchmark {
         private const val NAMESPACE = "io.github.aroum.kazuar.inputmethod.latin"
         private const val PACKAGE = "$NAMESPACE.benchmark"
         private const val IME = "$PACKAGE/$NAMESPACE.ProfilingIme"
-        // Explicit subtypeId from res/xml/method.xml (0xc9194f98).
+        // Explicit subtypeId values from res/xml/method.xml (0xc9194f98 and 0x763a8752).
         private const val ENGLISH_SUBTYPE = -921088104
+        private const val RUSSIAN_SUBTYPE = 1983547218
     }
 }
