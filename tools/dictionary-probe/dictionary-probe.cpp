@@ -20,7 +20,7 @@ std::vector<int> codePoints(const char *utf8) {
 
 int main(int argc, const char *argv[]) {
     if (argc < 3 || argc > 5 || (argc == 5 && std::string(argv[3]) != "--shortcut")) {
-        std::cerr << "Usage: dictionary-probe DICT WORD [NEXT_WORD | --shortcut TARGET]\n";
+        std::cerr << "Usage: dictionary-probe DICT WORD [NEXT_WORD | --offensive | --shortcut TARGET]\n";
         return 2;
     }
     const int size = latinime::FileUtils::getFileSize(argv[1]);
@@ -41,6 +41,11 @@ int main(int argc, const char *argv[]) {
         if (probability == NOT_A_PROBABILITY || dictionary->isCorrupted()) return 1;
         std::cout << probability << '\n';
         return 0;
+    }
+    if (std::string(argv[3]) == "--offensive") {
+        const auto attributes = dictionary->getWordAttributesInContext(
+                latinime::WordIdArrayView(), wordId, nullptr);
+        return attributes.isPossiblyOffensive() && !dictionary->isCorrupted() ? 0 : 1;
     }
     if (argc == 5) {
         const auto expected = codePoints(argv[4]);
