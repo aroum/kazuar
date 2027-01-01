@@ -2016,6 +2016,10 @@ public final class InputLogic {
             unlearnWord(committedWordString, inputTransaction.getMSettingsValues(),
                     Constants.EVENT_REVERT);
         }
+        if (settingsValues.mLearnWords) {
+            mDictionaryFacilitator.recordCorrectionRejection(
+                    originallyTypedWordString, committedWordString);
+        }
         final String stringToCommit = originallyTypedWord +
                 (separatorIsSpace ? "" : separatorString);
         final SpannableString textToCommit = new SpannableString(stringToCommit);

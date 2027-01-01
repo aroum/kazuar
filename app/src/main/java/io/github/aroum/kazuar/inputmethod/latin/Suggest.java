@@ -560,11 +560,15 @@ public final class Suggest {
             final SuggestedWordInfo runnerUp,
             final String consideredWord, final SettingsValuesForSuggestion settings) {
         if (replacement == null) return false;
+        final int rejections = mDictionaryFacilitator.getCorrectionRejections(
+                consideredWord, replacement.mWord);
+        if (rejections >= 2) return false;
         if (replacement.isKindOf(SuggestedWordInfo.KIND_SHORTCUT)) {
             return settings != null && settings.mEnableMacroReplacements;
         }
         return AutoCorrectionUtils.suggestionExceedsThreshold(
-                replacement, runnerUp, consideredWord, mAutoCorrectionThreshold)
+                replacement, runnerUp, consideredWord,
+                mAutoCorrectionThreshold + 0.10f * rejections)
                 && isAllowedByAutoCorrectionWithSpaceFilter(replacement);
     }
 

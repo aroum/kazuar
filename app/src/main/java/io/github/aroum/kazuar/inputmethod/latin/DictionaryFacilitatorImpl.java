@@ -30,6 +30,7 @@ import io.github.aroum.kazuar.inputmethod.latin.common.ComposedData;
 import io.github.aroum.kazuar.inputmethod.latin.common.Constants;
 import io.github.aroum.kazuar.inputmethod.latin.common.StringUtils;
 import io.github.aroum.kazuar.inputmethod.latin.permissions.PermissionsUtil;
+import io.github.aroum.kazuar.inputmethod.latin.personalization.CorrectionRejections;
 import io.github.aroum.kazuar.inputmethod.latin.personalization.PendingWords;
 import io.github.aroum.kazuar.inputmethod.latin.personalization.UserHistoryDictionary;
 import io.github.aroum.kazuar.inputmethod.latin.settings.SettingsValuesForSuggestion;
@@ -108,6 +109,7 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
 
 
     private volatile PendingWords mPendingWords;
+    private volatile CorrectionRejections mCorrectionRejections;
     private volatile boolean mHistorySuggestionsEnabled = true;
 
     @Override
@@ -340,6 +342,10 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
                     originalContext.getSharedPreferences(
                             PendingWords.PREFERENCES_NAME,
                             Context.MODE_PRIVATE));
+        }
+        if (context == originalContext && mCorrectionRejections == null && usePersonalizedDicts) {
+            mCorrectionRejections = new CorrectionRejections(originalContext.getSharedPreferences(
+                    CorrectionRejections.PREFERENCES_NAME, Context.MODE_PRIVATE));
         }
         final HashSet<String> subDictTypesToUse = new HashSet<>();
         subDictTypesToUse.add(Dictionary.TYPE_USER);
@@ -660,6 +666,25 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
         if (dictionary != null) {
             dictionary.removeUnigramEntryDynamically(word);
         }
+    }
+
+    @Override
+    public void recordCorrectionRejection(final String typed, final String replacement) {
+        final CorrectionRejections rejections = mCorrectionRejections;
+        final Locale locale = getLocale();
+        if (rejections != null && locale != null) {
+            rejections.record(locale, typed, replacement,
+                    TimeUnit.MILLISECONDS.toSeconds(System.currentTimeMillis()));
+        }
+    }
+
+    @Override
+    public int getCorrectionRejections(final String typed, final String replacement) {
+        final CorrectionRejections rejections = mCorrectionRejections;
+        final Locale locale = getLocale();
+        if (rejections == null || locale == null || !mHistorySuggestionsEnabled) return 0;
+        return rejections.getCount(locale, typed, replacement,
+                TimeUnit.MILLISECONDS.toSeconds(System.currentTimeMillis()));
     }
 
     @Override

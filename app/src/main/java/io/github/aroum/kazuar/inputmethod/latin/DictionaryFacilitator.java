@@ -154,6 +154,12 @@ public interface DictionaryFacilitator {
             final boolean blockPotentiallyOffensive, final boolean typedAsIs,
             final boolean explicitlyConfirmed);
 
+    default void recordCorrectionRejection(final String typed, final String replacement) {}
+
+    default int getCorrectionRejections(final String typed, final String replacement) {
+        return 0;
+    }
+
     void unlearnFromUserHistory(final String word,
             @Nonnull final NgramContext ngramContext, final long timeStampInSeconds,
             final int eventType);
