@@ -92,3 +92,8 @@ The run completed all six scenarios and published 30 Perfetto traces.
 Both scenarios dispatch 14 measured keys. The warmup also primes process state,
 and the standard setup does not explicitly clear the history. This run therefore
 cannot isolate the performance effect of history or measure asynchronous suggestion latency.
+
+Subsequent typing runs also collect `Kazuar.suggestions` for both languages.
+This trace starts when suggestion processing begins. It includes dictionary lookup,
+ranking and delivery to the callback. It excludes time waiting for the suggestion
+worker and time until the suggestion strip is drawn.

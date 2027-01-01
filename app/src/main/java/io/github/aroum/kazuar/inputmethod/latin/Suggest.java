@@ -131,13 +131,18 @@ public final class Suggest {
             final SettingsValuesForSuggestion settingsValuesForSuggestion,
             final boolean isCorrectionEnabled, final int inputStyle, final int sequenceNumber,
             final OnGetSuggestedWordsCallback callback) {
-        if (wordComposer.isBatchMode()) {
-            getSuggestedWordsForBatchInput(wordComposer, ngramContext, keyboard,
-                    settingsValuesForSuggestion, inputStyle, sequenceNumber, callback);
-        } else {
-            getSuggestedWordsForNonBatchInput(wordComposer, ngramContext, keyboard,
-                    settingsValuesForSuggestion, inputStyle, isCorrectionEnabled,
-                    sequenceNumber, callback);
+        android.os.Trace.beginSection("Kazuar.suggestions");
+        try {
+            if (wordComposer.isBatchMode()) {
+                getSuggestedWordsForBatchInput(wordComposer, ngramContext, keyboard,
+                        settingsValuesForSuggestion, inputStyle, sequenceNumber, callback);
+            } else {
+                getSuggestedWordsForNonBatchInput(wordComposer, ngramContext, keyboard,
+                        settingsValuesForSuggestion, inputStyle, isCorrectionEnabled,
+                        sequenceNumber, callback);
+            }
+        } finally {
+            android.os.Trace.endSection();
         }
     }
 

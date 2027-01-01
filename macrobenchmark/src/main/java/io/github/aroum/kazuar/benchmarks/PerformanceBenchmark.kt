@@ -195,7 +195,8 @@ class PerformanceBenchmark {
 
     @Test fun keyboardTyping() = benchmark.measureRepeated(
         packageName = PACKAGE,
-        metrics = listOf(FrameTimingMetric(), TraceSectionMetric("Kazuar.keyInput")),
+        metrics = listOf(FrameTimingMetric(), TraceSectionMetric("Kazuar.keyInput"),
+            TraceSectionMetric("Kazuar.suggestions")),
         compilationMode = CompilationMode.Full(),
         iterations = iterations,
         setupBlock = {
@@ -216,7 +217,8 @@ class PerformanceBenchmark {
 
     @Test fun keyboardTypingWithHistory() = benchmark.measureRepeated(
         packageName = PACKAGE,
-        metrics = listOf(FrameTimingMetric(), TraceSectionMetric("Kazuar.keyInput")),
+        metrics = listOf(FrameTimingMetric(), TraceSectionMetric("Kazuar.keyInput"),
+            TraceSectionMetric("Kazuar.suggestions")),
         compilationMode = CompilationMode.Full(),
         iterations = iterations,
         setupBlock = {
@@ -225,7 +227,7 @@ class PerformanceBenchmark {
             editor().click()
             key("a")
             awaitReady("en_US")
-            // Warm up personalized history and touch samples before the measured pass.
+            // Commit words through the IME before the measured pass.
             for (letter in "test test test ") {
                 pressKey(if (letter == ' ') "Space" else letter.toString())
             }
@@ -242,7 +244,8 @@ class PerformanceBenchmark {
 
     @Test fun keyboardTypingRussian() = benchmark.measureRepeated(
         packageName = PACKAGE,
-        metrics = listOf(FrameTimingMetric(), TraceSectionMetric("Kazuar.keyInput")),
+        metrics = listOf(FrameTimingMetric(), TraceSectionMetric("Kazuar.keyInput"),
+            TraceSectionMetric("Kazuar.suggestions")),
         compilationMode = CompilationMode.Full(),
         iterations = iterations,
         setupBlock = {

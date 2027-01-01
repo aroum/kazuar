@@ -62,6 +62,7 @@ def summarize(source: Path, destination: Path) -> bool:
     lines += [f"Perfetto traces: {len(traces)} (expected at least {expected_traces})", "",
               "Download the performance artifact and open a `.perfetto-trace` at https://ui.perfetto.dev/ or in Android Studio.",
               "`Kazuar.keyInput` measures synchronous key dispatch and state updates. Suggestions may continue asynchronously.",
+              "`Kazuar.suggestions` measures suggestion processing duration and excludes scheduling delay.",
               "`Kazuar.createInputView` measures input-view creation when it occurs. Showing a cached keyboard need not create a new view.",
               "Frame metrics measure rendered frames. UI automation and waits are included in scenario durations.",
               "Memory/gfxinfo snapshots describe prepared live IME processes before measurements, not peak memory or leaks."]
