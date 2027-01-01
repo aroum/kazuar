@@ -157,6 +157,15 @@ jobs:
             io.github.aroum.kazuar.inputmethod.latin.test/androidx.test.runner.AndroidJUnitRunner | tee font-instrumentation.txt
           grep -q '^OK (1 test)' font-instrumentation.txt
           ! grep -Eq 'FAILURES|INSTRUMENTATION_FAILED|shortMsg=' font-instrumentation.txt
+      - name: Test dictionaries, learned words and personalization restore
+        if: ${{ !cancelled() && steps.runtime_setup.outcome == 'success' }}
+        timeout-minutes: 3
+        run: |
+          adb shell am instrument -w -r \
+            -e class io.github.aroum.kazuar.inputmethod.latin.DictionaryQualityTest,io.github.aroum.kazuar.inputmethod.latin.settings.LearnedWordsEditorTest,io.github.aroum.kazuar.inputmethod.latin.PersonalizationFlowTest \
+            io.github.aroum.kazuar.inputmethod.latin.test/androidx.test.runner.AndroidJUnitRunner | tee personalization-instrumentation.txt
+          grep -q '^OK (6 tests)' personalization-instrumentation.txt
+          ! grep -Eq 'FAILURES|INSTRUMENTATION_FAILED|shortMsg=' personalization-instrumentation.txt
       - name: Collect runtime logs and stop emulator
         if: always()
         run: |
@@ -169,6 +178,7 @@ jobs:
           path: |
             instrumentation.txt
             font-instrumentation.txt
+            personalization-instrumentation.txt
             emulator.log
             logcat.txt
             runtime-host-entries.txt
