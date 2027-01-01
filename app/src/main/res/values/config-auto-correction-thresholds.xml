@@ -23,7 +23,7 @@
     <string-array name="auto_correction_threshold_values" translatable="false">
         <!-- Cautious, balanced and aggressive thresholds. Keep the stored indexes stable. -->
         <item>0.185</item>
-        <item>0.067</item>
+        <item>0.040</item>
         <item>0.025</item>
     </string-array>
 

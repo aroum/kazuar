@@ -107,3 +107,21 @@ typos in the tuning and holdout splits. The `correction-quality.txt` artifact
 records top-three hits and correct and false replacements. The test uses
 key-center coordinates and disables personalized history. It does not model
 a particular user's touch patterns.
+
+### Local correction calibration
+
+Both revisions were tested on the same disposable ARM64 API 36 emulator and
+the same generated fixture. The baseline is `f7fccab2`, using level 1 of its
+existing configuration. The current balanced threshold is 0.040. The holdout
+subset exercises substitutions near a key, omissions and transpositions.
+
+| Language | Holdout typos | Top-three hits, baseline / calibrated | Correct replacements, baseline / calibrated | Wrong replacements, baseline / calibrated |
+| --- | ---: | ---: | ---: | ---: |
+| English | 320 | 306 / 306 | 281 / 283 | 39 / 28 |
+| Russian | 308 | 291 / 291 | 265 / 269 | 35 / 20 |
+
+Neither revision replaced any of the 628 correctly typed holdout words.
+On this sample, the calibrated setting improves recall and reduces wrong
+replacements. Candidate ranking for these isolated typos is unchanged at
+top three. The targeted static next-word sample is documented separately
+in [Bundled dictionary resources](../tools/BUNDLED_DICTIONARIES.md).

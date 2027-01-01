@@ -21,7 +21,7 @@ class AutoCorrectionConfidenceTest {
 
     @Test fun cautiousReplacementsAreASubsetOfBalancedAndAggressiveModes() {
         val cautious = 0.185f
-        val balanced = 0.067f
+        val balanced = 0.040f
         val aggressive = 0.025f
         val scores = listOf(0.05f, 0.12f, 0.2f, 0.35f, 0.6f, 0.9f)
         val runnerUps = listOf(0.0f, 0.04f, 0.1f, 0.19f, 0.3f)
