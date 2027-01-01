@@ -343,6 +343,10 @@ public final class Suggest {
                 getTransformedSuggestedWordInfoList(wordComposer, suggestionResults,
                         trailingSingleQuotesCount, locale, replaceYo);
 
+        if (resultsArePredictions && mDictionaryFacilitator.hasAtLeastOneInitializedMainDictionary()) {
+            addContextPredictions(suggestionsContainer, locale, ngramContext, replaceYo);
+        }
+
         boolean foundInDictionary = false;
         Dictionary sourceDictionaryOfRemovedWord = null;
         for (final SuggestedWordInfo info : suggestionsContainer) {
@@ -568,6 +572,24 @@ public final class Suggest {
      * @param info the suggestion info
      * @return whether it's fine to auto-correct to this.
      */
+    private void addContextPredictions(final ArrayList<SuggestedWordInfo> suggestions,
+            final Locale locale, final NgramContext context, final boolean replaceYo) {
+        int index = 0;
+        final int highestScore = suggestions.isEmpty() ? 0 : suggestions.get(0).mScore;
+        for (final String word : ContextPredictions.forContext(locale, context)) {
+            if (!mDictionaryFacilitator.isValidSuggestionWord(word)
+                    || mDictionaryFacilitator.isBlockedSuggestion(word)) continue;
+            final String display = replaceYo ? foldRussianYo(word) : word;
+            if (mDictionaryFacilitator.isBlockedSuggestion(display)) continue;
+            suggestions.removeIf(info -> info.mWord.equals(display));
+            final int score = (int) Math.min(Integer.MAX_VALUE,
+                    (long) highestScore + 30_000 - 10_000 * index);
+            suggestions.add(index++, new SuggestedWordInfo(display, "",
+                    score, SuggestedWordInfo.KIND_PREDICTION, Dictionary.DICTIONARY_USER_TYPED,
+                    SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE));
+        }
+    }
+
     private void rankForApplication(final ArrayList<SuggestedWordInfo> candidates,
             final String app, final boolean alreadyAllowsReplacement, final String typed,
             final SettingsValuesForSuggestion settings) {
