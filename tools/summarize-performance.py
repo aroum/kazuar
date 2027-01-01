@@ -10,6 +10,17 @@ import sys
 SCENARIOS = {"coldStartup", "keyboardShow", "keyboardTyping", "keyboardTypingWithHistory",
              "keyboardTypingRussian", "keyboardDeletion"}
 
+TYPING_SCENARIOS = {"keyboardTyping", "keyboardTypingRussian", "keyboardTypingWithHistory"}
+
+
+def has_suggestion_measurements(item: dict) -> bool:
+    metrics = item.get("metrics", {})
+    for metric in ("Kazuar.suggestionsCount", "Kazuar.suggestionsSumMs"):
+        minimum = metrics.get(metric, {}).get("minimum")
+        if type(minimum) not in (int, float) or not math.isfinite(minimum) or minimum <= 0:
+            return False
+    return True
+
 
 def summarize(source: Path, destination: Path) -> bool:
     destination.mkdir(parents=True, exist_ok=True)
@@ -53,6 +64,9 @@ def summarize(source: Path, destination: Path) -> bool:
                     if stats:
                         measurements += 1
                         lines.append(f"- **{metric}** — " + "; ".join(stats))
+            if scenario in TYPING_SCENARIOS and not has_suggestion_measurements(item):
+                lines.append("Missing or empty suggestion trace measurements.")
+                valid = False
             valid &= measurements > 0
             lines.append("")
     missing = SCENARIOS - scenarios
