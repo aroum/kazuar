@@ -352,8 +352,7 @@ public final class Suggest {
             splitSuggestion = null;
         }
 
-        final int firstOcurrenceOfTypedWordInSuggestions =
-                SuggestedWordInfo.removeDups(typedWordString, suggestionsContainer);
+        final int typedWordIndex = SuggestedWordInfo.removeDups(typedWordString, suggestionsContainer);
 
         final SuggestedWordInfo whitelistedWordInfo =
                 getWhitelistedWordInfoOrNull(suggestionsContainer);
@@ -367,65 +366,19 @@ public final class Suggest {
                 (SHOULD_AUTO_CORRECT_USING_NON_WHITE_LISTED_SUGGESTION || whitelistedWord != null)
                 || (consideredWord.length() > 1 && (sourceDictionaryOfRemovedWord == null));
 
-        final boolean hasAutoCorrection;
-        // If correction is not enabled, we never auto-correct. This is for example for when
-        // the setting "Auto-correction" is "off": we still suggest, but we don't auto-correct.
-        if (!isCorrectionEnabled
-                // If the word does not allow to be auto-corrected, then we don't auto-correct.
-                || !allowsToBeAutoCorrected
-                // If we are doing prediction, then we never auto-correct of course
-                || resultsArePredictions
-                // If we don't have suggestion results, we can't evaluate the first suggestion
-                // for auto-correction
-                || (suggestionResults.isEmpty() && splitSuggestion == null)
-                // If the word has digits, we never auto-correct because it's likely the word
-                // was type with a lot of care
-                || wordComposer.hasDigits()
-                // If the word is mostly caps, we never auto-correct because this is almost
-                // certainly intentional (and careful input)
-                || wordComposer.isMostlyCaps()
-                // We never auto-correct when suggestions are resumed because it would be unexpected
-                || wordComposer.isResumed()
-                // We don't autocorrect in URL or email input, since websites and emails can be
-                // deliberate misspellings of actual words
-                || keyboard.mId.mMode == KeyboardId.MODE_URL
-                || keyboard.mId.mMode == KeyboardId.MODE_EMAIL
-                // If we don't have a main dictionary, we never want to auto-correct. The reason
-                // for this is, the user may have a contact whose name happens to match a valid
-                // word in their language, and it will unexpectedly auto-correct. For example, if
-                // the user types in English with no dictionary and has a "Will" in their contact
-                // list, "will" would always auto-correct to "Will" which is unwanted. Hence, no
-                // main dict => no auto-correct. Also, it would probably get obnoxious quickly.
-                // TODO: now that we have personalization, we may want to re-evaluate this decision
-                || !mDictionaryFacilitator.hasAtLeastOneInitializedMainDictionary()
-                // If the first suggestion is a shortcut we never auto-correct to it, regardless
-                // of how strong it is (whitelist entries are not KIND_SHORTCUT but KIND_WHITELIST),
-                // unless macro/shortcut replacements are enabled in settings.
-                || (splitSuggestion == null && !suggestionResults.isEmpty()
-                        && suggestionResults.first().isKindOf(SuggestedWordInfo.KIND_SHORTCUT)
-                        && !settingsValuesForSuggestion.mEnableMacroReplacements)) {
-            hasAutoCorrection = false;
-        } else if (splitSuggestion != null
-                || (!suggestionResults.isEmpty() && suggestionResults.first().isKindOf(SuggestedWordInfo.KIND_SHORTCUT))) {
-            hasAutoCorrection = true;
-        } else {
-            final SuggestedWordInfo firstSuggestion = suggestionsContainer.isEmpty() ? null
-                    : suggestionsContainer.get(0);
-            if (firstSuggestion != null && suggestionResults.mFirstSuggestionExceedsConfidenceThreshold
-                    && firstOcurrenceOfTypedWordInSuggestions != 0) {
-                hasAutoCorrection = true;
-            } else if (!AutoCorrectionUtils.suggestionExceedsThreshold(
-                    firstSuggestion, consideredWord, mAutoCorrectionThreshold)) {
-                // Score is too low for autocorrect
-                hasAutoCorrection = false;
-            } else {
-                // We have a high score, so we need to check if this suggestion is in the correct
-                // form to allow auto-correcting to it in this language. For details of how this
-                // is determined, see #isAllowedByAutoCorrectionWithSpaceFilter.
-                // TODO: this should not have its own logic here but be handled by the dictionary.
-                hasAutoCorrection = isAllowedByAutoCorrectionWithSpaceFilter(firstSuggestion);
-            }
-        }
+        final SuggestedWordInfo replacement = suggestionsContainer.isEmpty()
+                ? null : suggestionsContainer.get(0);
+        final boolean canAutoCorrect = isCorrectionEnabled
+                && allowsToBeAutoCorrected
+                && !resultsArePredictions
+                && !wordComposer.hasDigits()
+                && !wordComposer.isMostlyCaps()
+                && !wordComposer.isResumed()
+                && keyboard.mId.mMode != KeyboardId.MODE_URL
+                && keyboard.mId.mMode != KeyboardId.MODE_EMAIL
+                && mDictionaryFacilitator.hasAtLeastOneInitializedMainDictionary();
+        final boolean hasAutoCorrection = canAutoCorrect && isAutoCorrectionCandidate(
+                replacement, splitSuggestion, consideredWord, settingsValuesForSuggestion);
 
         final SuggestedWordInfo typedWordInfo = new SuggestedWordInfo(typedWordString,
                 "" /* prevWordsContext */, SuggestedWordInfo.MAX_SCORE,
@@ -465,7 +418,7 @@ public final class Suggest {
                     suggestionResults.mIsBeginningOfSentence));
         }
 
-        final boolean isTypedWordValid = firstOcurrenceOfTypedWordInSuggestions > -1
+        final boolean isTypedWordValid = typedWordIndex > -1
                 || (!resultsArePredictions && !allowsToBeAutoCorrected);
         callback.onGetSuggestedWords(new SuggestedWords(suggestionsList,
                 suggestionResults.mRawSuggestions, typedWordInfo,
@@ -585,6 +538,19 @@ public final class Suggest {
      * @param info the suggestion info
      * @return whether it's fine to auto-correct to this.
      */
+    boolean isAutoCorrectionCandidate(final SuggestedWordInfo replacement,
+            final SuggestedWordInfo splitSuggestion, final String consideredWord,
+            final SettingsValuesForSuggestion settings) {
+        if (replacement == null) return false;
+        if (replacement == splitSuggestion) return true;
+        if (replacement.isKindOf(SuggestedWordInfo.KIND_SHORTCUT)) {
+            return settings != null && settings.mEnableMacroReplacements;
+        }
+        return AutoCorrectionUtils.suggestionExceedsThreshold(
+                replacement, consideredWord, mAutoCorrectionThreshold)
+                && isAllowedByAutoCorrectionWithSpaceFilter(replacement);
+    }
+
     private static boolean isAllowedByAutoCorrectionWithSpaceFilter(final SuggestedWordInfo info) {
         final Locale locale = info.mSourceDict.mLocale;
         if (null == locale) {
