@@ -378,7 +378,8 @@ public final class Suggest {
                 && keyboard.mId.mMode != KeyboardId.MODE_EMAIL
                 && mDictionaryFacilitator.hasAtLeastOneInitializedMainDictionary();
         final boolean hasAutoCorrection = canAutoCorrect && isAutoCorrectionCandidate(
-                replacement, splitSuggestion, consideredWord, settingsValuesForSuggestion);
+                replacement, suggestionsContainer.size() > 1 ? suggestionsContainer.get(1) : null,
+                splitSuggestion, consideredWord, settingsValuesForSuggestion);
 
         final SuggestedWordInfo typedWordInfo = new SuggestedWordInfo(typedWordString,
                 "" /* prevWordsContext */, SuggestedWordInfo.MAX_SCORE,
@@ -539,6 +540,7 @@ public final class Suggest {
      * @return whether it's fine to auto-correct to this.
      */
     boolean isAutoCorrectionCandidate(final SuggestedWordInfo replacement,
+            final SuggestedWordInfo runnerUp,
             final SuggestedWordInfo splitSuggestion, final String consideredWord,
             final SettingsValuesForSuggestion settings) {
         if (replacement == null) return false;
@@ -547,7 +549,7 @@ public final class Suggest {
             return settings != null && settings.mEnableMacroReplacements;
         }
         return AutoCorrectionUtils.suggestionExceedsThreshold(
-                replacement, consideredWord, mAutoCorrectionThreshold)
+                replacement, runnerUp, consideredWord, mAutoCorrectionThreshold)
                 && isAllowedByAutoCorrectionWithSpaceFilter(replacement);
     }
 
