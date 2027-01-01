@@ -97,3 +97,13 @@ Subsequent typing runs also collect `Kazuar.suggestions` for both languages.
 This trace starts when suggestion processing begins. It includes dictionary lookup,
 ranking and delivery to the callback. It excludes time waiting for the suggestion
 worker and time until the suggestion strip is drawn.
+
+## Correction quality
+
+The Android test `CorrectionQualityTest` feeds 5,000 generated cases through
+the packaged keyboard layout, dictionary and suggestion engine. Each language
+and correction level reports separate counts for correct inputs and synthetic
+typos in the tuning and holdout splits. The `correction-quality.txt` artifact
+records top-three hits and correct and false replacements. The test uses
+key-center coordinates and disables personalized history. It does not model
+a particular user's touch patterns.

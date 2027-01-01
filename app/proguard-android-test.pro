@@ -10,3 +10,4 @@
 -keep class io.github.aroum.kazuar.inputmethod.latin.DictionaryQualityTest { *; }
 -keep class io.github.aroum.kazuar.inputmethod.latin.settings.LearnedWordsEditorTest { *; }
 -keep class io.github.aroum.kazuar.inputmethod.latin.PersonalizationFlowTest { *; }
+-keep class io.github.aroum.kazuar.inputmethod.latin.CorrectionQualityTest { *; }

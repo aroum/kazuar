@@ -196,6 +196,21 @@ tasks.named('preBuild').configure {
     dependsOn ':tools:make-keyboard-text:makeText', ':tools:make-emoji-keys:makeEmoji', generateThemeResources
 }
 
+def correctionFixtureDir = layout.buildDirectory.dir('generated/correction-fixtures')
+def correctionFixture = correctionFixtureDir.map { it.file('correction-cases.tsv') }
+def generateCorrectionFixture = tasks.register('generateCorrectionFixture', Exec) {
+    inputs.files(rootProject.file('tools/generate-correction-cases.py'),
+            rootProject.file('dictionaries/ru_wordlist.combined.gz'),
+            rootProject.file('dictionaries/en_wordlist.combined.gz'))
+    outputs.file(correctionFixture)
+    commandLine 'python3', rootProject.file('tools/generate-correction-cases.py'),
+            '--output', correctionFixture.get().asFile
+}
+android.sourceSets.androidTest.assets.srcDir(correctionFixtureDir)
+tasks.matching { it.name == 'mergeCiAndroidTestAssets' }.configureEach {
+    dependsOn generateCorrectionFixture
+}
+
 // Use the plugin-provided standard library and typed compiler options for app and generators.
 kotlin {
     compilerOptions {

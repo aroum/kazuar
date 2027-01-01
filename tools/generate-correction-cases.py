@@ -51,11 +51,12 @@ def cases(words, language, count):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--words-per-language", type=int, default=1250)
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if args.words_per_language < 1:
         parser.error("--words-per-language must be positive")
     root = Path(__file__).resolve().parents[1]
-    print("split\tlanguage\tinput\texpected")
+    lines = ["split\tlanguage\tinput\texpected"]
     for language in ROWS:
         with gzip.open(root / "dictionaries" / f"{language}_wordlist.combined.gz",
                        "rt", encoding="utf-8") as source:
@@ -65,7 +66,13 @@ def main():
                     word, frequency = match.groups()
                     words[word] = 0 if "possibly_offensive=true" in line or "not_a_word=true" in line else int(frequency)
         for row in cases(words, language, args.words_per_language):
-            print("\t".join(row))
+            lines.append("\t".join(row))
+    report = "\n".join(lines) + "\n"
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(report, encoding="utf-8")
+    else:
+        print(report, end="")
 
 
 if __name__ == "__main__":
