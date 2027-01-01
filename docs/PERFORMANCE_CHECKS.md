@@ -60,3 +60,17 @@ They are collected before each keyboard measurement while the IME is alive,
 then pulled from shared emulator storage after the harness uninstalls its APKs.
 
 Reference https://developer.android.com/topic/performance/benchmarking/macrobenchmark-overview
+
+## Baseline measurements (`36b455b4`, API 36 x86_64, 5 iterations)
+
+Captured in GitHub Actions run `53110776106` (non-debuggable benchmark build, full AOT, 25 Perfetto traces):
+
+| Scenario | `Kazuar.keyInputSumMs` (median) | `frameDurationCpuMs` P50 / P95 / P99 (ms) | Live IME `TOTAL PSS` (KB) |
+| --- | --- | --- | --- |
+| `coldStartup` | — (`timeToInitialDisplayMs` median `1386.310`) | `21.339` / `504.945` / `531.991` | — |
+| `keyboardShow` | — | `4.810` / `8.470` / `10.688` | — |
+| `keyboardTyping` (`en_US`, 14 keys) | `4.930` (min `2.657`, max `17.587`) | `6.827` / `31.056` / `109.927` | `53004–56134` |
+| `keyboardTypingRussian` (`ru`, 8 keys) | `13.906` (min `12.572`, max `28.383`) | `5.160` / `14.168` / `74.256` | `53766–56111` |
+| `keyboardDeletion` (7 keys) | `13.880` (min `8.717`, max `17.893`) | `4.333` / `17.412` / `55.220` | — |
+
+Bundled dictionary sizes: `main_ru.dict` 3.0 MiB, `main_en.dict` 2.8 MiB. Both `en_US` and `ru` status snapshots confirmed `main_dictionary=1, slow_connection=0, suggestions=1, learning=1`.
