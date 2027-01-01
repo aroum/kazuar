@@ -37,16 +37,32 @@ class AppOverridesTest {
     private fun put(option: String, value: Boolean) {
         prefs.edit().putBoolean(AppOverrides.key(app, option), value).commit()
     }
-    private fun values(pkg: String = app, password: Boolean = false): SettingsValues {
+    private fun values(pkg: String = app, password: Boolean = false, restricted: Boolean = true): SettingsValues {
         val info = EditorInfo().apply {
             packageName = pkg
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or
-                    InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE or
+            inputType = InputType.TYPE_CLASS_TEXT or
+                    (if (restricted) InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE else 0) or
                     (if (password) InputType.TYPE_TEXT_VARIATION_PASSWORD else 0)
-            imeOptions = EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+            if (restricted) imeOptions = EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
         }
         return SettingsValues(context, prefs, context.resources, InputAttributes(info, true, context.packageName))
     }
+    @Test fun learningAndPersonalizedSuggestionsAreIndependentWithCorrectionOff() {
+        prefs.edit().putBoolean(Settings.PREF_AUTO_CORRECTION, false).commit()
+        assertTrue(values(restricted = false).mLearnWords)
+        for (learn in listOf(false, true)) {
+            for (suggest in listOf(false, true)) {
+                prefs.edit().putBoolean(Settings.PREF_KEY_LEARN_WORDS, learn)
+                        .putBoolean(Settings.PREF_KEY_USE_PERSONALIZED_DICTS, suggest).commit()
+                val settings = values(restricted = false)
+                assertFalse(settings.mAutoCorrectionEnabledPerUserSettings)
+                assertEquals(learn, settings.mLearnWords)
+                assertEquals(suggest, settings.mUsePersonalizedDicts)
+                assertFalse(values().mLearnWords)
+            }
+        }
+    }
+
     @Test fun withoutOverrideEditorRestrictionsAndLegacyExceptionsDoNotLeakIntoLearning() {
         prefs.edit().putBoolean("incognito_ignore_$app", true).commit()
         val v = values()

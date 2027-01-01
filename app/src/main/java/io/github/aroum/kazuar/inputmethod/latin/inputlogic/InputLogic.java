@@ -1541,6 +1541,7 @@ public final class InputLogic {
     }
 
     void unlearnWord(final String word, final SettingsValues settingsValues, final int eventType) {
+        if (!settingsValues.mLearnWords) return;
         final NgramContext ngramContext = mConnection.getNgramContextFromNthPreviousWord(
             settingsValues.mSpacingAndPunctuations, 2);
         final long timeStampInSeconds = TimeUnit.MILLISECONDS.toSeconds(
@@ -1778,11 +1779,7 @@ public final class InputLogic {
 
     private void performAdditionToUserHistoryDictionary(final SettingsValues settingsValues,
             final String suggestion, @Nonnull final NgramContext ngramContext) {
-        // Explicit per-app learning is independent of autocorrection.
-        if ((!settingsValues.mInputAttributes.mHasAppOverride
-                && !settingsValues.mAutoCorrectionEnabledPerUserSettings)
-            || settingsValues.mIncognitoModeEnabled)
-            return;
+        if (!settingsValues.mLearnWords) return;
         if (mConnection.hasSlowInputConnection()) {
             // Since we don't unlearn when the user backspaces on a slow InputConnection,
             // turn off learning to guard against adding typos that the user later deletes.

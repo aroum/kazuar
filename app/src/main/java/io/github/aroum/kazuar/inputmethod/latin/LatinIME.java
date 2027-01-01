@@ -86,7 +86,6 @@ import io.github.aroum.kazuar.inputmethod.latin.define.DebugFlags;
 import io.github.aroum.kazuar.inputmethod.latin.define.ProductionFlags;
 import io.github.aroum.kazuar.inputmethod.latin.inputlogic.InputLogic;
 import io.github.aroum.kazuar.inputmethod.latin.permissions.PermissionsManager;
-import io.github.aroum.kazuar.inputmethod.latin.personalization.PersonalizationHelper;
 import io.github.aroum.kazuar.inputmethod.latin.settings.Settings;
 import io.github.aroum.kazuar.inputmethod.latin.settings.SettingsActivity;
 import io.github.aroum.kazuar.inputmethod.latin.settings.SettingsValues;
@@ -686,26 +685,15 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }
         // Dictionaries are managed conditionally by resetDictionaryFacilitatorIfNecessary(),
         // avoiding unconditional synchronous resets and prediction cache flushes on every field tap.
-        refreshPersonalizationDictionarySession(currentSettingsValues);
         resetDictionaryFacilitatorIfNecessary();
     }
 
     private Boolean mLoadedPersonalizedDicts;
+    private Boolean mLoadedHistoryStorage;
 
-    private void refreshPersonalizationDictionarySession(
-            final SettingsValues currentSettingsValues) {
-        if (currentSettingsValues == null) {
-            return;
-        }
-        if (!currentSettingsValues.mUsePersonalizedDicts
-                && !currentSettingsValues.mInputAttributes.mHasAppOverride) {
-            // Remove user history dictionaries.
-            PersonalizationHelper.removeAllUserHistoryDictionaries(this);
-            mDictionaryFacilitator.clearUserHistoryDictionary(this);
-            if (mInputLogic != null && mInputLogic.mSuggest != null) {
-                mInputLogic.mSuggest.clearPredictionCache();
-            }
-        }
+    private void refreshPersonalizationDictionarySession(final SettingsValues settings) {
+        mDictionaryFacilitator.setHistorySuggestionsEnabled(settings.mUsePersonalizedDicts);
+        mLoadedPersonalizedDicts = settings.mUsePersonalizedDicts;
     }
 
     // Note that this method is called from a non-UI thread.
@@ -736,7 +724,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }
         if (mDictionaryFacilitator.isForLocale(subtypeLocale)
                 && mDictionaryFacilitator.isForAccount(mSettings.getCurrent().mAccount)
-                && java.util.Objects.equals(mLoadedPersonalizedDicts, mSettings.getCurrent().mUsePersonalizedDicts)) {
+                && java.util.Objects.equals(mLoadedPersonalizedDicts, mSettings.getCurrent().mUsePersonalizedDicts)
+                && java.util.Objects.equals(mLoadedHistoryStorage, needsHistoryStorage(mSettings.getCurrent()))) {
             return;
         }
         resetDictionaryFacilitator(subtypeLocale);
@@ -749,14 +738,19 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
      * @param locale the locale
      */
     // TODO: make sure the current settings always have the right locales, and read from them.
+    private static boolean needsHistoryStorage(final SettingsValues settings) {
+        return settings.mUsePersonalizedDicts || settings.mLearnWords;
+    }
+
     private void resetDictionaryFacilitator(final Locale locale) {
         final SettingsValues settingsValues = mSettings.getCurrent();
+        refreshPersonalizationDictionarySession(settingsValues);
         mDictionaryFacilitator.resetDictionaries(this /* context */, locale,
-                false, settingsValues.mUsePersonalizedDicts,
+                false, needsHistoryStorage(settingsValues),
                 false /* forceReloadMainDictionary */,
                 settingsValues.mAccount, "" /* dictNamePrefix */,
                 this /* DictionaryInitializationListener */);
-        mLoadedPersonalizedDicts = settingsValues.mUsePersonalizedDicts;
+        mLoadedHistoryStorage = needsHistoryStorage(settingsValues);
         if (mInputLogic != null && mInputLogic.mSuggest != null) {
             mInputLogic.mSuggest.clearPredictionCache();
         }

@@ -106,6 +106,21 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
     }
 
 
+    private volatile boolean mHistorySuggestionsEnabled = true;
+
+    @Override
+    public void setHistorySuggestionsEnabled(final boolean enabled) {
+        if (mHistorySuggestionsEnabled == enabled) return;
+        mHistorySuggestionsEnabled = enabled;
+        if (mValidSpellingWordReadCache != null) mValidSpellingWordReadCache.evictAll();
+        if (mValidSpellingWordWriteCache != null) mValidSpellingWordWriteCache.evictAll();
+    }
+
+    private Dictionary getDictionaryForSuggestions(final String type) {
+        if (!mHistorySuggestionsEnabled && Dictionary.TYPE_USER_HISTORY.equals(type)) return null;
+        return mDictionaryGroup.getDict(type);
+    }
+
     private LruCache<String, Boolean> mValidSpellingWordReadCache;
     private LruCache<String, Boolean> mValidSpellingWordWriteCache;
 
@@ -657,7 +672,7 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
         final float[] weightOfLangModelVsSpatialModel =
                 new float[] { Dictionary.NOT_A_WEIGHT_OF_LANG_MODEL_VS_SPATIAL_MODEL };
         for (final String dictType : ALL_DICTIONARY_TYPES) {
-            final Dictionary dictionary = mDictionaryGroup.getDict(dictType);
+            final Dictionary dictionary = getDictionaryForSuggestions(dictType);
             if (null == dictionary) continue;
             final float weightForLocale = composedData.mIsBatchMode
                     ? mDictionaryGroup.mWeightForGesturingInLocale
@@ -698,7 +713,7 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
             return false;
         }
         for (final String dictType : dictionariesToCheck) {
-            final Dictionary dictionary = mDictionaryGroup.getDict(dictType);
+            final Dictionary dictionary = getDictionaryForSuggestions(dictType);
             // Ideally the passed map would come out of a {@link java.util.concurrent.Future} and
             // would be immutable once it's finished initializing, but concretely a null test is
             // probably good enough for the time being.
@@ -717,7 +732,7 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
         }
         int maxFreq = Dictionary.NOT_A_PROBABILITY;
         for (final String dictType : ALL_DICTIONARY_TYPES) {
-            final Dictionary dictionary = mDictionaryGroup.getDict(dictType);
+            final Dictionary dictionary = getDictionaryForSuggestions(dictType);
             if (dictionary == null) continue;
             final int tempFreq = dictionary.getFrequency(word);
             if (tempFreq >= maxFreq) {

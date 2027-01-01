@@ -43,6 +43,7 @@ import javax.annotation.Nullable;
  * DictionaryFacilitator as a client for interacting with dictionaries.
  */
 public interface DictionaryFacilitator {
+    default void setHistorySuggestionsEnabled(final boolean enabled) {}
 
     String[] ALL_DICTIONARY_TYPES = new String[] {
             Dictionary.TYPE_MAIN,
