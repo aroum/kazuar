@@ -84,6 +84,7 @@ public class SettingsValues {
     public final boolean mShowsEmojiKey;
     public final boolean mShowsClipboardKey;
     public final boolean mUsePersonalizedDicts;
+    public final boolean mLearnWords;
     public final boolean mUseDoubleSpacePeriod;
     public final boolean mUseMultiSpacePunctuation;
     public final boolean mBlockPotentiallyOffensive;
@@ -249,6 +250,8 @@ public class SettingsValues {
         mIncognitoModeEnabled = override
                 ? !AppOverrides.value(prefs, app, AppOverrides.LEARNING, !Settings.readAlwaysIncognitoMode(prefs))
                 : Settings.readAlwaysIncognitoMode(prefs) || mInputAttributes.mNoLearning || mInputAttributes.mIsPasswordField;
+        mLearnWords = !mIncognitoModeEnabled && (override
+                || prefs.getBoolean(Settings.PREF_KEY_LEARN_WORDS, true));
         mIsInternal = Settings.isInternal(prefs);
         mHasCustomKeyPreviewAnimationParams = prefs.getBoolean(
                 DebugSettings.PREF_HAS_CUSTOM_KEY_PREVIEW_ANIMATION_PARAMS, false);
@@ -324,7 +327,8 @@ public class SettingsValues {
         mSwipeRightAction = parseIntPref(prefs, "pref_swipe_right_action", -341);
 
         mSettingsValuesForSuggestion = new SettingsValuesForSuggestion(
-                mBlockPotentiallyOffensive, mReplaceYoWithYe, mSplitSpaceNeighborWords, mEnableMacroReplacements);
+                mBlockPotentiallyOffensive, mReplaceYoWithYe, mSplitSpaceNeighborWords,
+                mEnableMacroReplacements, mInputAttributes.mTargetApplicationPackageName);
     }
 
     public boolean isMetricsLoggingEnabled() {
@@ -338,7 +342,7 @@ public class SettingsValues {
     public boolean needsToLookupSuggestions() {
         return mInputAttributes.mShouldShowSuggestions
                 && (mAutoCorrectionEnabledPerUserSettings || isSuggestionsEnabledPerUserSettings()
-                    || (mInputAttributes.mHasAppOverride && !mIncognitoModeEnabled && mUsePersonalizedDicts));
+                    || mLearnWords);
     }
 
     public boolean isSuggestionsEnabledPerUserSettings() {

@@ -30,33 +30,33 @@ public final class AutoCorrectionUtils {
     }
 
     public static boolean suggestionExceedsThreshold(final SuggestedWordInfo suggestion,
-            final String consideredWord, final float threshold) {
-        if (null != suggestion) {
-            // Shortlist a whitelisted word
-            if (suggestion.isKindOf(SuggestedWordInfo.KIND_WHITELIST)) {
-                return true;
-            }
-            // TODO: return suggestion.isAprapreateForAutoCorrection();
-            if (!suggestion.isAprapreateForAutoCorrection()) {
-                return false;
-            }
-            final int autoCorrectionSuggestionScore = suggestion.mScore;
-            // TODO: when the normalized score of the first suggestion is nearly equals to
-            //       the normalized score of the second suggestion, behave less aggressive.
-            final float normalizedScore = BinaryDictionaryUtils.calcNormalizedScore(
-                    consideredWord, suggestion.mWord, autoCorrectionSuggestionScore);
-            if (DBG) {
-                Log.d(TAG, "Normalized " + consideredWord + "," + suggestion + ","
-                        + autoCorrectionSuggestionScore + ", " + normalizedScore
-                        + "(" + threshold + ")");
-            }
-            if (normalizedScore >= threshold) {
-                if (DBG) {
-                    Log.d(TAG, "Exceeds threshold.");
-                }
-                return true;
-            }
+            final SuggestedWordInfo runnerUp, final String consideredWord, final float threshold) {
+        if (suggestion == null) return false;
+        // Whitelist replacements are explicitly authorized by the dictionary.
+        if (suggestion.isKindOf(SuggestedWordInfo.KIND_WHITELIST)) return true;
+        if (!suggestion.isAprapreateForAutoCorrection()) return false;
+
+        final float score = BinaryDictionaryUtils.calcNormalizedScore(
+                consideredWord, suggestion.mWord, suggestion.mScore);
+        final float runnerUpScore = runnerUp == null || runnerUp.isKindOf(SuggestedWordInfo.KIND_SHORTCUT)
+                ? Float.NEGATIVE_INFINITY
+                : BinaryDictionaryUtils.calcNormalizedScore(
+                        consideredWord, runnerUp.mWord, runnerUp.mScore);
+        final int length = consideredWord.codePointCount(0, consideredWord.length());
+        final boolean accepted = isConfidentReplacement(score, runnerUpScore, length, threshold);
+        if (DBG) {
+            Log.d(TAG, "Autocorrection scores: " + score + ", " + runnerUpScore
+                    + " (threshold " + threshold + ", accepted " + accepted + ")");
         }
-        return false;
+        return accepted;
+    }
+
+    static boolean isConfidentReplacement(final float score, final float runnerUpScore,
+            final int length, final float threshold) {
+        // These initial weights are tuned independently of the candidate display order.
+        final float shortWordMultiplier = length <= 3 ? 1.5f : 1f;
+        final float minimumMargin = threshold * 0.25f * shortWordMultiplier;
+        return Float.isFinite(score) && score >= threshold * shortWordMultiplier
+                && score > runnerUpScore && score - runnerUpScore >= minimumMargin;
     }
 }

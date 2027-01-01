@@ -22,6 +22,8 @@ import android.util.LruCache;
 
 import io.github.aroum.kazuar.inputmethod.keyboard.Keyboard;
 import io.github.aroum.kazuar.inputmethod.keyboard.KeyboardId;
+import io.github.aroum.kazuar.inputmethod.latin.personalization.BlockedWords;
+import io.github.aroum.kazuar.inputmethod.latin.settings.LearnedWordsEditor;
 import io.github.aroum.kazuar.inputmethod.latin.SuggestedWords.SuggestedWordInfo;
 import io.github.aroum.kazuar.inputmethod.latin.common.Constants;
 import io.github.aroum.kazuar.inputmethod.latin.common.StringUtils;
@@ -129,13 +131,18 @@ public final class Suggest {
             final SettingsValuesForSuggestion settingsValuesForSuggestion,
             final boolean isCorrectionEnabled, final int inputStyle, final int sequenceNumber,
             final OnGetSuggestedWordsCallback callback) {
-        if (wordComposer.isBatchMode()) {
-            getSuggestedWordsForBatchInput(wordComposer, ngramContext, keyboard,
-                    settingsValuesForSuggestion, inputStyle, sequenceNumber, callback);
-        } else {
-            getSuggestedWordsForNonBatchInput(wordComposer, ngramContext, keyboard,
-                    settingsValuesForSuggestion, inputStyle, isCorrectionEnabled,
-                    sequenceNumber, callback);
+        android.os.Trace.beginSection("Kazuar.suggestions");
+        try {
+            if (wordComposer.isBatchMode()) {
+                getSuggestedWordsForBatchInput(wordComposer, ngramContext, keyboard,
+                        settingsValuesForSuggestion, inputStyle, sequenceNumber, callback);
+            } else {
+                getSuggestedWordsForNonBatchInput(wordComposer, ngramContext, keyboard,
+                        settingsValuesForSuggestion, inputStyle, isCorrectionEnabled,
+                        sequenceNumber, callback);
+            }
+        } finally {
+            android.os.Trace.endSection();
         }
     }
 
@@ -222,6 +229,7 @@ public final class Suggest {
 
         final Locale activeLocale = locale == null ? Locale.getDefault() : locale;
         final String lowerTyped = typedWordString.toLowerCase(activeLocale);
+        if (lowerTyped.length() != typedWordString.length()) return null;
         final int len = lowerTyped.length();
 
         String bestCandidate = null;
@@ -244,7 +252,7 @@ public final class Suggest {
                 continue;
             }
 
-            final int totalScore = freq1 + freq2;
+            final int totalScore = Math.min(freq1, freq2);
             if (totalScore > bestScore) {
                 bestScore = totalScore;
                 bestSplitIndex = i;
@@ -267,13 +275,20 @@ public final class Suggest {
             return new SuggestedWordInfo(
                     bestCandidate,
                     "" /* prevWordsContext */,
-                    SuggestedWordInfo.MAX_SCORE - 1,
-                    SuggestedWordInfo.KIND_CORRECTION,
+                    splitCandidateScore(bestScore),
+                    SuggestedWordInfo.KIND_CORRECTION
+                            | SuggestedWordInfo.KIND_FLAG_APPROPRIATE_FOR_AUTO_CORRECTION,
                     Dictionary.DICTIONARY_USER_TYPED,
                     bestSplitIndex + 1 /* indexOfTouchPointOfSecondWord */,
                     SuggestedWordInfo.NOT_A_CONFIDENCE);
         }
         return null;
+    }
+
+    static int splitCandidateScore(final int frequency) {
+        // Dictionary probabilities are 8-bit. Limit this fallback to a quarter of the
+        // native score scale because a nearby letter alone cannot confirm a space error.
+        return Math.min(255, Math.max(0, frequency)) * 250_000 / 255;
     }
 
     // Retrieves suggestions for non-batch input (typing, recorrection, predictions...)
@@ -283,15 +298,21 @@ public final class Suggest {
             final SettingsValuesForSuggestion settingsValuesForSuggestion,
             final int inputStyleIfNotPrediction, final boolean isCorrectionEnabled,
             final int sequenceNumber, final OnGetSuggestedWordsCallback callback) {
-        final boolean replaceYo = settingsValuesForSuggestion != null
-                && settingsValuesForSuggestion.mReplaceYoWithYe;
+        final String typedWordString = wordComposer.getTypedWord();
+        final boolean replaceYo = shouldFoldRussianYo(typedWordString,
+                settingsValuesForSuggestion != null && settingsValuesForSuggestion.mReplaceYoWithYe);
         final boolean splitSpaceNeighborWords = settingsValuesForSuggestion != null
                 && settingsValuesForSuggestion.mSplitSpaceNeighborWords;
+        final String applicationPackage = settingsValuesForSuggestion == null
+                ? null : settingsValuesForSuggestion.mApplicationPackage;
+        final int blockedGeneration = BlockedWords.generation();
+        final int learnedWordsRevision = LearnedWordsEditor.revision();
         final boolean resultsArePredictions = !wordComposer.isComposingWord();
         if (resultsArePredictions && mDictionaryFacilitator.hasAtLeastOneInitializedMainDictionary()) {
             final Locale locale = mDictionaryFacilitator.getLocale();
-            final String contextStr = ngramContext != null ? ngramContext.extractPrevWordsContext() : "";
-            final String cacheKey = (locale != null ? locale.toLanguageTag() : "") + ":" + replaceYo + ":" + contextStr;
+            final String cacheKey = predictionCacheKey(locale, ngramContext, replaceYo,
+                    settingsValuesForSuggestion, applicationPackage, blockedGeneration,
+                    learnedWordsRevision);
             final PredictionCacheEntry cached = mPredictionCache.get(cacheKey);
             if (cached != null) {
                 final ArrayList<SuggestedWordInfo> suggestionsList = new ArrayList<>(cached.mSuggestionsList);
@@ -314,7 +335,6 @@ public final class Suggest {
             }
         }
 
-        final String typedWordString = wordComposer.getTypedWord();
         final int trailingSingleQuotesCount =
                 StringUtils.getTrailingSingleQuotesCount(typedWordString);
         final String consideredWord = trailingSingleQuotesCount > 0
@@ -322,12 +342,16 @@ public final class Suggest {
                 : typedWordString;
 
         final SuggestionResults suggestionResults = mDictionaryFacilitator.getSuggestionResults(
-                wordComposer.getComposedDataSnapshot(), ngramContext, keyboard,
+                keyboard.calibratedTouches(wordComposer.getComposedDataSnapshot()), ngramContext, keyboard,
                 settingsValuesForSuggestion, SESSION_ID_TYPING, inputStyleIfNotPrediction);
         final Locale locale = mDictionaryFacilitator.getLocale();
         final ArrayList<SuggestedWordInfo> suggestionsContainer =
                 getTransformedSuggestedWordInfoList(wordComposer, suggestionResults,
                         trailingSingleQuotesCount, locale, replaceYo);
+
+        if (resultsArePredictions && mDictionaryFacilitator.hasAtLeastOneInitializedMainDictionary()) {
+            addContextPredictions(suggestionsContainer, locale, ngramContext, replaceYo);
+        }
 
         boolean foundInDictionary = false;
         Dictionary sourceDictionaryOfRemovedWord = null;
@@ -346,14 +370,20 @@ public final class Suggest {
         if (splitSpaceNeighborWords && !foundInDictionary && !mDictionaryFacilitator.isValidSuggestionWord(typedWordString)) {
             splitSuggestion = getSpaceNeighborSplitSuggestion(wordComposer, keyboard, locale);
             if (splitSuggestion != null) {
-                suggestionsContainer.add(0, splitSuggestion);
+                int index = 0;
+                while (index < suggestionsContainer.size()
+                        && suggestionsContainer.get(index).mScore >= splitSuggestion.mScore) {
+                    index++;
+                }
+                suggestionsContainer.add(index, splitSuggestion);
             }
         } else {
             splitSuggestion = null;
         }
 
-        final int firstOcurrenceOfTypedWordInSuggestions =
-                SuggestedWordInfo.removeDups(typedWordString, suggestionsContainer);
+        suggestionsContainer.removeIf(info -> !typedWordString.equals(info.mWord)
+                && mDictionaryFacilitator.isBlockedSuggestion(info.mWord));
+        final int typedWordIndex = SuggestedWordInfo.removeDups(typedWordString, suggestionsContainer);
 
         final SuggestedWordInfo whitelistedWordInfo =
                 getWhitelistedWordInfoOrNull(suggestionsContainer);
@@ -367,65 +397,27 @@ public final class Suggest {
                 (SHOULD_AUTO_CORRECT_USING_NON_WHITE_LISTED_SUGGESTION || whitelistedWord != null)
                 || (consideredWord.length() > 1 && (sourceDictionaryOfRemovedWord == null));
 
-        final boolean hasAutoCorrection;
-        // If correction is not enabled, we never auto-correct. This is for example for when
-        // the setting "Auto-correction" is "off": we still suggest, but we don't auto-correct.
-        if (!isCorrectionEnabled
-                // If the word does not allow to be auto-corrected, then we don't auto-correct.
-                || !allowsToBeAutoCorrected
-                // If we are doing prediction, then we never auto-correct of course
-                || resultsArePredictions
-                // If we don't have suggestion results, we can't evaluate the first suggestion
-                // for auto-correction
-                || (suggestionResults.isEmpty() && splitSuggestion == null)
-                // If the word has digits, we never auto-correct because it's likely the word
-                // was type with a lot of care
-                || wordComposer.hasDigits()
-                // If the word is mostly caps, we never auto-correct because this is almost
-                // certainly intentional (and careful input)
-                || wordComposer.isMostlyCaps()
-                // We never auto-correct when suggestions are resumed because it would be unexpected
-                || wordComposer.isResumed()
-                // We don't autocorrect in URL or email input, since websites and emails can be
-                // deliberate misspellings of actual words
-                || keyboard.mId.mMode == KeyboardId.MODE_URL
-                || keyboard.mId.mMode == KeyboardId.MODE_EMAIL
-                // If we don't have a main dictionary, we never want to auto-correct. The reason
-                // for this is, the user may have a contact whose name happens to match a valid
-                // word in their language, and it will unexpectedly auto-correct. For example, if
-                // the user types in English with no dictionary and has a "Will" in their contact
-                // list, "will" would always auto-correct to "Will" which is unwanted. Hence, no
-                // main dict => no auto-correct. Also, it would probably get obnoxious quickly.
-                // TODO: now that we have personalization, we may want to re-evaluate this decision
-                || !mDictionaryFacilitator.hasAtLeastOneInitializedMainDictionary()
-                // If the first suggestion is a shortcut we never auto-correct to it, regardless
-                // of how strong it is (whitelist entries are not KIND_SHORTCUT but KIND_WHITELIST),
-                // unless macro/shortcut replacements are enabled in settings.
-                || (splitSuggestion == null && !suggestionResults.isEmpty()
-                        && suggestionResults.first().isKindOf(SuggestedWordInfo.KIND_SHORTCUT)
-                        && !settingsValuesForSuggestion.mEnableMacroReplacements)) {
-            hasAutoCorrection = false;
-        } else if (splitSuggestion != null
-                || (!suggestionResults.isEmpty() && suggestionResults.first().isKindOf(SuggestedWordInfo.KIND_SHORTCUT))) {
-            hasAutoCorrection = true;
-        } else {
-            final SuggestedWordInfo firstSuggestion = suggestionsContainer.isEmpty() ? null
-                    : suggestionsContainer.get(0);
-            if (firstSuggestion != null && suggestionResults.mFirstSuggestionExceedsConfidenceThreshold
-                    && firstOcurrenceOfTypedWordInSuggestions != 0) {
-                hasAutoCorrection = true;
-            } else if (!AutoCorrectionUtils.suggestionExceedsThreshold(
-                    firstSuggestion, consideredWord, mAutoCorrectionThreshold)) {
-                // Score is too low for autocorrect
-                hasAutoCorrection = false;
-            } else {
-                // We have a high score, so we need to check if this suggestion is in the correct
-                // form to allow auto-correcting to it in this language. For details of how this
-                // is determined, see #isAllowedByAutoCorrectionWithSpaceFilter.
-                // TODO: this should not have its own logic here but be handled by the dictionary.
-                hasAutoCorrection = isAllowedByAutoCorrectionWithSpaceFilter(firstSuggestion);
-            }
-        }
+        final SuggestedWordInfo replacement = suggestionsContainer.isEmpty()
+                ? null : suggestionsContainer.get(0);
+        final boolean canAutoCorrect = isCorrectionEnabled
+                && allowsToBeAutoCorrected
+                && !resultsArePredictions
+                && !wordComposer.hasDigits()
+                && !wordComposer.isMostlyCaps()
+                && !wordComposer.isResumed()
+                && keyboard.mId.mMode != KeyboardId.MODE_URL
+                && keyboard.mId.mMode != KeyboardId.MODE_EMAIL
+                && mDictionaryFacilitator.hasAtLeastOneInitializedMainDictionary();
+        final boolean preservesRussianSpelling = replacement == null
+                || !differsOnlyByRussianYo(consideredWord, replacement.mWord)
+                || !mDictionaryFacilitator.isValidSuggestionWord(consideredWord);
+        final boolean hasAutoCorrection = canAutoCorrect && preservesRussianSpelling
+                && isAutoCorrectionCandidate(
+                replacement, suggestionsContainer.size() > 1 ? suggestionsContainer.get(1) : null,
+                consideredWord, settingsValuesForSuggestion);
+
+        rankForApplication(suggestionsContainer, applicationPackage,
+                hasAutoCorrection, consideredWord, settingsValuesForSuggestion);
 
         final SuggestedWordInfo typedWordInfo = new SuggestedWordInfo(typedWordString,
                 "" /* prevWordsContext */, SuggestedWordInfo.MAX_SCORE,
@@ -456,8 +448,9 @@ public final class Suggest {
         }
 
         if (resultsArePredictions && mDictionaryFacilitator.hasAtLeastOneInitializedMainDictionary()) {
-            final String contextStr = ngramContext != null ? ngramContext.extractPrevWordsContext() : "";
-            final String cacheKey = (locale != null ? locale.toLanguageTag() : "") + ":" + replaceYo + ":" + contextStr;
+            final String cacheKey = predictionCacheKey(locale, ngramContext, replaceYo,
+                    settingsValuesForSuggestion, applicationPackage, blockedGeneration,
+                    learnedWordsRevision);
             mPredictionCache.put(cacheKey, new PredictionCacheEntry(
                     new ArrayList<>(suggestionsList),
                     suggestionResults.mRawSuggestions != null
@@ -465,7 +458,7 @@ public final class Suggest {
                     suggestionResults.mIsBeginningOfSentence));
         }
 
-        final boolean isTypedWordValid = firstOcurrenceOfTypedWordInSuggestions > -1
+        final boolean isTypedWordValid = typedWordIndex > -1
                 || (!resultsArePredictions && !allowsToBeAutoCorrected);
         callback.onGetSuggestedWords(new SuggestedWords(suggestionsList,
                 suggestionResults.mRawSuggestions, typedWordInfo,
@@ -512,6 +505,7 @@ public final class Suggest {
             final SuggestedWordInfo rejected = suggestionsContainer.remove(0);
             suggestionsContainer.add(1, rejected);
         }
+        suggestionsContainer.removeIf(info -> mDictionaryFacilitator.isBlockedSuggestion(info.mWord));
         SuggestedWordInfo.removeDups(null /* typedWord */, suggestionsContainer);
 
         // For some reason some suggestions with MIN_VALUE are making their way here.
@@ -585,6 +579,77 @@ public final class Suggest {
      * @param info the suggestion info
      * @return whether it's fine to auto-correct to this.
      */
+    private static String predictionCacheKey(final Locale locale, final NgramContext context,
+            final boolean replaceYo, final SettingsValuesForSuggestion settings,
+            final String applicationPackage, final int blockedGeneration, final int historyRevision) {
+        return (locale == null ? "" : locale.toLanguageTag()) + ":" + replaceYo + ":"
+                + (settings != null && settings.mBlockPotentiallyOffensive) + ":"
+                + applicationPackage + ":" + blockedGeneration + ":" + historyRevision + ":"
+                + (context == null ? "" : context.predictionCacheKey());
+    }
+
+    private void addContextPredictions(final ArrayList<SuggestedWordInfo> suggestions,
+            final Locale locale, final NgramContext context, final boolean replaceYo) {
+        int index = 0;
+        final int highestScore = suggestions.isEmpty() ? 0 : suggestions.get(0).mScore;
+        for (final String word : ContextPredictions.forContext(locale, context)) {
+            if (!mDictionaryFacilitator.isValidSuggestionWord(word)
+                    || mDictionaryFacilitator.isBlockedSuggestion(word)) continue;
+            final String display = replaceYo ? foldRussianYo(word) : word;
+            if (mDictionaryFacilitator.isBlockedSuggestion(display)) continue;
+            suggestions.removeIf(info -> info.mWord.equals(display));
+            final int score = (int) Math.min(Integer.MAX_VALUE,
+                    (long) highestScore + 30_000 - 10_000 * index);
+            suggestions.add(index++, new SuggestedWordInfo(display, "",
+                    score, SuggestedWordInfo.KIND_PREDICTION, Dictionary.DICTIONARY_USER_TYPED,
+                    SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE));
+        }
+    }
+
+    private void rankForApplication(final ArrayList<SuggestedWordInfo> candidates,
+            final String app, final boolean alreadyAllowsReplacement, final String typed,
+            final SettingsValuesForSuggestion settings) {
+        if (app == null || candidates.size() < 2) return;
+        final SuggestedWordInfo original = candidates.get(0);
+        if (original.isKindOf(SuggestedWordInfo.KIND_SHORTCUT)
+                || original.isKindOf(SuggestedWordInfo.KIND_WHITELIST)) return;
+        final java.util.IdentityHashMap<SuggestedWordInfo, Long> scores = new java.util.IdentityHashMap<>();
+        boolean hasBonus = false;
+        for (final SuggestedWordInfo candidate : candidates) {
+            final int bonus = mDictionaryFacilitator.getAppWordBonus(app, candidate.mWord);
+            scores.put(candidate, (long) candidate.mScore + bonus);
+            hasBonus |= bonus > 0;
+        }
+        if (!hasBonus) return;
+        candidates.sort((first, second) -> Long.compare(scores.get(second), scores.get(first)));
+        final SuggestedWordInfo highest = candidates.get(0);
+        if (alreadyAllowsReplacement && highest != original
+                && (highest.isKindOf(SuggestedWordInfo.KIND_SHORTCUT)
+                        || highest.isKindOf(SuggestedWordInfo.KIND_WHITELIST)
+                        || (differsOnlyByRussianYo(typed, highest.mWord)
+                                && mDictionaryFacilitator.isValidSuggestionWord(typed))
+                        || !isAutoCorrectionCandidate(highest, null, typed, settings))) {
+            candidates.remove(original);
+            candidates.add(0, original);
+        }
+    }
+
+    boolean isAutoCorrectionCandidate(final SuggestedWordInfo replacement,
+            final SuggestedWordInfo runnerUp,
+            final String consideredWord, final SettingsValuesForSuggestion settings) {
+        if (replacement == null) return false;
+        final int rejections = mDictionaryFacilitator.getCorrectionRejections(
+                consideredWord, replacement.mWord);
+        if (rejections >= 2) return false;
+        if (replacement.isKindOf(SuggestedWordInfo.KIND_SHORTCUT)) {
+            return settings != null && settings.mEnableMacroReplacements;
+        }
+        return AutoCorrectionUtils.suggestionExceedsThreshold(
+                replacement, runnerUp, consideredWord,
+                mAutoCorrectionThreshold + 0.10f * rejections)
+                && isAllowedByAutoCorrectionWithSpaceFilter(replacement);
+    }
+
     private static boolean isAllowedByAutoCorrectionWithSpaceFilter(final SuggestedWordInfo info) {
         final Locale locale = info.mSourceDict.mLocale;
         if (null == locale) {
@@ -598,6 +663,18 @@ public final class Suggest {
         }
         return info.mWord.length() <= maximumLengthForThisLanguage
                 || -1 == info.mWord.indexOf(Constants.CODE_SPACE);
+    }
+
+    static boolean shouldFoldRussianYo(final String typedWord, final boolean prefersYe) {
+        return prefersYe && typedWord.indexOf('ё') < 0 && typedWord.indexOf('Ё') < 0;
+    }
+
+    static boolean differsOnlyByRussianYo(final String typedWord, final String candidate) {
+        return !typedWord.equals(candidate) && foldRussianYo(typedWord).equals(foldRussianYo(candidate));
+    }
+
+    private static String foldRussianYo(final String word) {
+        return word.replace('ё', 'е').replace('Ё', 'Е');
     }
 
     /* package for test */ static SuggestedWordInfo getTransformedSuggestedWordInfo(
@@ -621,8 +698,8 @@ public final class Suggest {
             sb.appendCodePoint(Constants.CODE_SINGLE_QUOTE);
         }
         String transformedWord = sb.toString();
-        if (replaceYoWithYe && (transformedWord.indexOf('ё') >= 0 || transformedWord.indexOf('Ё') >= 0)) {
-            transformedWord = transformedWord.replace('ё', 'е').replace('Ё', 'Е');
+        if (replaceYoWithYe) {
+            transformedWord = foldRussianYo(transformedWord);
         }
         return new SuggestedWordInfo(transformedWord, wordInfo.mPrevWordsContext,
                 wordInfo.mScore, wordInfo.mKindAndFlags,

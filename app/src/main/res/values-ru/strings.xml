@@ -60,9 +60,9 @@
     <string name="auto_correction" msgid="7630720885194996950">"Автоисправление"</string>
     <string name="auto_correction_summary" msgid="5625751551134658006">"Автоматическое исправление опечаток при вводе знака препинания или пробела"</string>
     <string name="auto_correction_threshold_mode_off" msgid="8470882665417944026">"Отключено"</string>
-    <string name="auto_correction_threshold_mode_modest" msgid="8788366690620799097">"Умеренное"</string>
-    <string name="auto_correction_threshold_mode_aggressive" msgid="7319007299148899623">"Активно"</string>
-    <string name="auto_correction_threshold_mode_very_aggressive" msgid="1853309024129480416">"Очень активно"</string>
+    <string name="auto_correction_threshold_mode_modest">Осторожный</string>
+    <string name="auto_correction_threshold_mode_aggressive">Сбалансированный</string>
+    <string name="auto_correction_threshold_mode_very_aggressive">Агрессивный</string>
     <string name="bigram_prediction" msgid="1084449187723948550">"Подсказывать слова"</string>
     <string name="bigram_prediction_summary" msgid="3896362682751109677">"Предлагать подсказки на основе предыдущего слова"</string>
     <string name="gesture_input" msgid="826951152254563827">"Включить функцию"</string>
@@ -398,4 +398,18 @@
     <string name="debug_dump_history">Выгрузить словарь истории ввода</string>
     <string name="debug_dump_user">Выгрузить личный словарь</string>
     <string name="debug_dump_contacts">Выгрузить словарь контактов</string>
+    <string name="learn_words">Обучаться на вводе</string>
+    <string name="learn_words_summary">Запоминать введённые слова даже при выключенной автокоррекции</string>
+    <string name="adapt_touch">Адаптировать касания</string>
+    <string name="reset_touch_calibration">Сбросить адаптацию касаний</string>
+    <string name="blocked_suggestion_words">Заблокированные подсказки</string>
+    <string name="block_suggestion_word">Заблокировать подсказку</string>
+    <string name="unblock_suggestion_word">Разблокировать</string>
+    <string name="invalid_blocked_word">Не удалось заблокировать слово</string>
+    <string name="edit_learned_words">Выученные слова</string>
+    <string name="search_learned_words">Поиск слов</string>
+    <string name="no_learned_words">Нет выученных слов</string>
+    <string name="delete_learned_word">Удалить слово</string>
+    <string name="invalid_learned_word">Введите одно слово</string>
+    <string name="learned_words_error">Не удалось открыть выученные слова</string>
 </resources>

@@ -92,23 +92,47 @@ public class KeyDetector {
         final int touchX = getTouchX(x);
         final int touchY = getTouchY(y);
 
+        final Key original = findHitKey(touchX, touchY, false);
+        if (mKeyboard.isTouchCalibrationEnabled()
+                && (original == null || Character.isLetter(original.getCode()))) {
+            final Key adjustedKey = findHitKey(touchX, touchY, true);
+            if (adjustedKey != null) return adjustedKey;
+        }
+        return original;
+    }
+
+    private Key findHitKey(final int touchX, final int touchY, final boolean adapt) {
         int minDistance = Integer.MAX_VALUE;
         Key primaryKey = null;
+        int bestCenterDistance = Integer.MAX_VALUE;
+        boolean bestWasShifted = false;
         for (final Key key: mKeyboard.getNearestKeys(touchX, touchY)) {
             // An edge key always has its enlarged hitbox to respond to an event that occurred in
             // the empty area around the key. (@see Key#markAsLeftEdge(KeyboardParams)} etc.)
-            if (!key.isOnKey(touchX, touchY)) {
+            final boolean adaptKey = adapt && Character.isLetter(key.getCode());
+            final int x = adaptKey ? touchX - mKeyboard.touchOffsetX(key) : touchX;
+            final int y = adaptKey ? touchY - mKeyboard.touchOffsetY(key) : touchY;
+            if (!key.isOnKey(x, y)) {
                 continue;
             }
-            final int distance = key.squaredDistanceToEdge(touchX, touchY);
+            final int distance = key.squaredDistanceToEdge(x, y);
             if (distance > minDistance) {
                 continue;
             }
+            final int dx = x - key.getX() - key.getWidth() / 2;
+            final int dy = y - key.getY() - key.getHeight() / 2;
+            final int centerDistance = dx * dx + dy * dy;
+            final boolean shifted = x != touchX || y != touchY;
+            final boolean compareCenters = shifted || bestWasShifted;
             // To take care of hitbox overlaps, we compare key's code here too.
             if (primaryKey == null || distance < minDistance
-                    || key.getCode() > primaryKey.getCode()) {
+                    || (compareCenters && centerDistance < bestCenterDistance)
+                    || ((!compareCenters || centerDistance == bestCenterDistance)
+                            && key.getCode() > primaryKey.getCode())) {
                 minDistance = distance;
                 primaryKey = key;
+                bestCenterDistance = centerDistance;
+                bestWasShifted = shifted;
             }
         }
         return primaryKey;

@@ -70,6 +70,8 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
     // PREF_SHOW_SUGGESTIONS_SETTING_OBSOLETE is obsolete. Use PREF_SHOW_SUGGESTIONS instead.
     public static final String PREF_SHOW_SUGGESTIONS_SETTING_OBSOLETE = "show_suggestions_setting";
     public static final String PREF_SHOW_SUGGESTIONS = "show_suggestions";
+    public static final String PREF_ADAPT_TOUCH = "pref_key_adapt_touch";
+    public static final String PREF_KEY_LEARN_WORDS = "pref_key_learn_words";
     public static final String PREF_KEY_USE_PERSONALIZED_DICTS = "pref_key_use_personalized_dicts";
     public static final String PREF_KEY_USE_DOUBLE_SPACE_PERIOD =
             "pref_key_use_double_space_period";
@@ -188,7 +190,30 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
         synchronized (io.github.aroum.kazuar.inputmethod.latin.personalization.PersonalizationHelper.DICTIONARY_IO_LOCK) {
             BackupRestoreJournal.recover(context, mPrefs);
         }
+        initializeAutoCorrectionConfidence(context);
         mPrefs.registerOnSharedPreferenceChangeListener(this);
+    }
+
+    private void initializeAutoCorrectionConfidence(final Context context) {
+        if (mPrefs.contains(PREF_AUTO_CORRECTION_CONFIDENCE)) return;
+        try {
+            final android.content.pm.PackageInfo info = context.getPackageManager()
+                    .getPackageInfo(context.getPackageName(), 0);
+            initializeAutoCorrectionConfidence(mPrefs, mRes, info.firstInstallTime,
+                    info.lastUpdateTime);
+        } catch (final android.content.pm.PackageManager.NameNotFoundException e) {
+            // Use the resource default if package metadata is unavailable.
+        }
+    }
+
+    static void initializeAutoCorrectionConfidence(final SharedPreferences prefs,
+            final Resources resources, final long firstInstallTime, final long lastUpdateTime) {
+        if (prefs.contains(PREF_AUTO_CORRECTION_CONFIDENCE)) return;
+        final int defaultMode = firstInstallTime == lastUpdateTime
+                ? R.string.auto_correction_threshold_mode_index_aggressive
+                : R.string.auto_correction_threshold_mode_index_modest;
+        prefs.edit().putString(PREF_AUTO_CORRECTION_CONFIDENCE, resources.getString(defaultMode))
+                .apply();
     }
 
     public void onDestroy() {
@@ -280,7 +305,7 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
     public static String readAutoCorrectConfidence(final SharedPreferences prefs,
                                                    final Resources res) {
         return prefs.getString(PREF_AUTO_CORRECTION_CONFIDENCE,
-                res.getString(R.string.auto_correction_threshold_mode_index_modest));
+                res.getString(R.string.auto_correction_threshold_mode_index_aggressive));
     }
 
     public static float readPlausibilityThreshold(final Resources res) {

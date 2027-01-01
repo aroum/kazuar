@@ -16,13 +16,17 @@
 
 package io.github.aroum.kazuar.inputmethod.keyboard;
 
+import android.content.SharedPreferences;
 import android.util.SparseArray;
 
 import io.github.aroum.kazuar.inputmethod.keyboard.internal.KeyVisualAttributes;
 import io.github.aroum.kazuar.inputmethod.keyboard.internal.KeyboardIconsSet;
 import io.github.aroum.kazuar.inputmethod.keyboard.internal.KeyboardParams;
+import io.github.aroum.kazuar.inputmethod.latin.common.ComposedData;
 import io.github.aroum.kazuar.inputmethod.latin.common.Constants;
 import io.github.aroum.kazuar.inputmethod.latin.common.CoordinateUtils;
+import io.github.aroum.kazuar.inputmethod.latin.common.InputPointers;
+import io.github.aroum.kazuar.inputmethod.latin.settings.Settings;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -166,6 +170,67 @@ public class Keyboard {
                 mId.mElementId == KeyboardId.ELEMENT_ALPHABET
                 || mId.mElementId == KeyboardId.ELEMENT_ALPHABET_AUTOMATIC_SHIFTED);
         return canAssumeNativeHasProximityCharsInfoOfAllKeys || Character.isLetter(code);
+    }
+
+    private volatile TouchCalibration mTouchCalibration;
+    private volatile SharedPreferences mTouchCalibrationSettings;
+    private String mTouchProfile;
+
+    void configureTouchCalibration(final TouchCalibration calibration,
+            final SharedPreferences settings, final String profile) {
+        mTouchProfile = profile;
+        mTouchCalibrationSettings = settings;
+        mTouchCalibration = calibration;
+    }
+
+    public boolean isTouchCalibrationEnabled() {
+        return mTouchCalibration != null && mTouchCalibrationSettings.getBoolean(
+                Settings.PREF_ADAPT_TOUCH, true);
+    }
+
+    int touchOffsetX(final Key key) {
+        return mTouchCalibration.offsetX(mTouchProfile, key.getCode(), key.getWidth());
+    }
+
+    int touchOffsetY(final Key key) {
+        return mTouchCalibration.offsetY(mTouchProfile, key.getCode(), key.getHeight());
+    }
+
+    public void observeConfirmedTouches(final ComposedData data) {
+        if (!isTouchCalibrationEnabled() || data.mIsBatchMode) return;
+        final int[] letters = data.mTypedWord.codePoints().toArray();
+        final var points = data.mInputPointers;
+        if (letters.length != points.getPointerSize()) return;
+        for (int i = 0; i < letters.length; i++) {
+            final Key key = getKey(letters[i]);
+            final int x = points.getXCoordinates()[i];
+            final int y = points.getYCoordinates()[i];
+            if (key == null || !Character.isLetter(letters[i])
+                    || !Constants.isValidCoordinate(x) || !Constants.isValidCoordinate(y)) continue;
+            mTouchCalibration.observe(mTouchProfile, key.getCode(),
+                    x - key.getX() - key.getWidth() / 2,
+                    y - key.getY() - key.getHeight() / 2, key.getWidth(), key.getHeight());
+        }
+    }
+
+    public ComposedData calibratedTouches(
+            final ComposedData data) {
+        if (!isTouchCalibrationEnabled() || data.mIsBatchMode) return data;
+        final int[] letters = data.mTypedWord.codePoints().toArray();
+        final var points = data.mInputPointers;
+        if (letters.length != points.getPointerSize() || letters.length == 0) return data;
+        final var adjusted = new InputPointers(letters.length);
+        adjusted.copy(points);
+        for (int i = 0; i < letters.length; i++) {
+            final Key key = getKey(letters[i]);
+            if (key == null || !Character.isLetter(letters[i])
+                    || !Constants.isValidCoordinate(adjusted.getXCoordinates()[i])
+                    || !Constants.isValidCoordinate(adjusted.getYCoordinates()[i])) continue;
+            adjusted.getXCoordinates()[i] -= touchOffsetX(key);
+            adjusted.getYCoordinates()[i] -= touchOffsetY(key);
+        }
+        return new ComposedData(
+                adjusted, false, data.mTypedWord);
     }
 
     @Nonnull

@@ -30,6 +30,11 @@ import io.github.aroum.kazuar.inputmethod.latin.common.ComposedData;
 import io.github.aroum.kazuar.inputmethod.latin.common.Constants;
 import io.github.aroum.kazuar.inputmethod.latin.common.StringUtils;
 import io.github.aroum.kazuar.inputmethod.latin.permissions.PermissionsUtil;
+import io.github.aroum.kazuar.inputmethod.latin.personalization.AppWordUsage;
+import io.github.aroum.kazuar.inputmethod.latin.personalization.BlockedWords;
+import io.github.aroum.kazuar.inputmethod.latin.personalization.CorrectionRejections;
+import io.github.aroum.kazuar.inputmethod.latin.personalization.PersonalizationHelper;
+import io.github.aroum.kazuar.inputmethod.latin.personalization.PendingWords;
 import io.github.aroum.kazuar.inputmethod.latin.personalization.UserHistoryDictionary;
 import io.github.aroum.kazuar.inputmethod.latin.settings.SettingsValuesForSuggestion;
 import io.github.aroum.kazuar.inputmethod.latin.utils.ExecutorUtils;
@@ -106,6 +111,25 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
     }
 
 
+    private volatile PendingWords mPendingWords;
+    private volatile BlockedWords mBlockedWords;
+    private volatile AppWordUsage mAppWordUsage;
+    private volatile CorrectionRejections mCorrectionRejections;
+    private volatile boolean mHistorySuggestionsEnabled = true;
+
+    @Override
+    public void setHistorySuggestionsEnabled(final boolean enabled) {
+        if (mHistorySuggestionsEnabled == enabled) return;
+        mHistorySuggestionsEnabled = enabled;
+        if (mValidSpellingWordReadCache != null) mValidSpellingWordReadCache.evictAll();
+        if (mValidSpellingWordWriteCache != null) mValidSpellingWordWriteCache.evictAll();
+    }
+
+    private Dictionary getDictionaryForSuggestions(final String type) {
+        if (!mHistorySuggestionsEnabled && Dictionary.TYPE_USER_HISTORY.equals(type)) return null;
+        return mDictionaryGroup.getDict(type);
+    }
+
     private LruCache<String, Boolean> mValidSpellingWordReadCache;
     private LruCache<String, Boolean> mValidSpellingWordWriteCache;
 
@@ -155,6 +179,7 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
         @Nullable public final String mAccount;
 
         @Nullable private Dictionary mMainDict;
+        private final int mHistoryGeneration = PersonalizationHelper.getHistoryGeneration();
         // Confidence that the most probable language is actually the language the user is
         // typing in. For now, this is simply the number of times a word from this language
         // has been committed in a row.
@@ -318,6 +343,24 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
         final Context context = androidx.core.os.UserManagerCompat.isUserUnlocked(originalContext)
                 ? originalContext : androidx.core.content.ContextCompat.createDeviceProtectedStorageContext(originalContext);
 
+        if (context == originalContext && mPendingWords == null && usePersonalizedDicts) {
+            mPendingWords = new PendingWords(
+                    originalContext.getSharedPreferences(
+                            PendingWords.PREFERENCES_NAME,
+                            Context.MODE_PRIVATE));
+        }
+        if (context == originalContext && mCorrectionRejections == null && usePersonalizedDicts) {
+            mCorrectionRejections = new CorrectionRejections(originalContext.getSharedPreferences(
+                    CorrectionRejections.PREFERENCES_NAME, Context.MODE_PRIVATE));
+        }
+        if (context == originalContext && mAppWordUsage == null && usePersonalizedDicts) {
+            mAppWordUsage = new AppWordUsage(originalContext.getSharedPreferences(
+                    AppWordUsage.PREFERENCES_NAME, Context.MODE_PRIVATE));
+        }
+        if (context == originalContext && mBlockedWords == null) {
+            mBlockedWords = new BlockedWords(originalContext.getSharedPreferences(
+                    BlockedWords.PREFERENCES_NAME, Context.MODE_PRIVATE));
+        }
         final HashSet<String> subDictTypesToUse = new HashSet<>();
         subDictTypesToUse.add(Dictionary.TYPE_USER);
 
@@ -332,7 +375,9 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
         }
 
         final DictionaryGroup existingGroup = findDictionaryGroupForLocale(newLocale);
-        final boolean canReuseEntireGroup = !forceReloadMainDictionary
+        final boolean historyReplaced = existingGroup != null
+                && existingGroup.mHistoryGeneration != PersonalizationHelper.getHistoryGeneration();
+        final boolean canReuseEntireGroup = !forceReloadMainDictionary && !historyReplaced
                 && existingGroup != null
                 && TextUtils.equals(existingGroup.mAccount, account)
                 && existingGroup.hasDict(Dictionary.TYPE_MAIN, account)
@@ -365,7 +410,8 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
         final Map<String, ExpandableBinaryDictionary> subDicts = new HashMap<>();
         for (final String subDictType : subDictTypesToUse) {
             final ExpandableBinaryDictionary subDict;
-            if (existingGroup == null || !existingGroup.hasDict(subDictType, account)) {
+            if (existingGroup == null || !existingGroup.hasDict(subDictType, account)
+                    || (historyReplaced && Dictionary.TYPE_USER_HISTORY.equals(subDictType))) {
                 // Create a new dictionary.
                 subDict = getSubDict(subDictType, context, newLocale, null /* dictFile */,
                         dictNamePrefix, account);
@@ -531,7 +577,8 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
 
     public void addToUserHistory(final String suggestion, final boolean wasAutoCapitalized,
             @Nonnull final NgramContext ngramContext, final long timeStampInSeconds,
-            final boolean blockPotentiallyOffensive) {
+            final boolean blockPotentiallyOffensive, final boolean typedAsIs,
+            final boolean explicitlyConfirmed) {
         // Update the spelling cache before learning. Words that are not yet added to user history
         // and appear in no other language model are not considered valid.
         putWordIntoValidSpellingWordCache("addToUserHistory", suggestion);
@@ -543,7 +590,7 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
             final boolean wasCurrentWordAutoCapitalized = (i == 0) && wasAutoCapitalized;
             addWordToUserHistory(mDictionaryGroup, ngramContextForCurrentWord, currentWord,
                     wasCurrentWordAutoCapitalized, (int) timeStampInSeconds,
-                    blockPotentiallyOffensive);
+                    blockPotentiallyOffensive, typedAsIs, explicitlyConfirmed);
             ngramContextForCurrentWord =
                     ngramContextForCurrentWord.getNextNgramContext(new WordInfo(currentWord));
         }
@@ -574,7 +621,8 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
 
     private void addWordToUserHistory(final DictionaryGroup dictionaryGroup,
             final NgramContext ngramContext, final String word, final boolean wasAutoCapitalized,
-            final int timeStampInSeconds, final boolean blockPotentiallyOffensive) {
+            final int timeStampInSeconds, final boolean blockPotentiallyOffensive,
+            final boolean typedAsIs, final boolean explicitlyConfirmed) {
         final ExpandableBinaryDictionary userHistoryDictionary =
                 dictionaryGroup.getSubDict(Dictionary.TYPE_USER_HISTORY);
         if (userHistoryDictionary == null || !isForLocale(userHistoryDictionary.mLocale)) {
@@ -616,9 +664,16 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
                 secondWord = word;
             }
         }
-        // We demote unrecognized words (frequency < 0, below) by specifying them as "invalid".
-        // We don't add words with 0-frequency (assuming they would be profanity etc.).
-        final boolean isValid = maxFreq > 0;
+        final PendingWords pendingWords = mPendingWords;
+        final boolean alreadyLearned = userHistoryDictionary.isInDictionary(secondWord);
+        boolean isValid = maxFreq > 0 || alreadyLearned;
+        if (!isValid && maxFreq < 0) {
+            if (!typedAsIs || pendingWords == null || secondWord.isEmpty()
+                    || secondWord.codePointCount(0, secondWord.length()) > 48) return;
+            isValid = pendingWords.confirm(dictionaryGroup.mLocale, secondWord,
+                    Integer.toUnsignedLong(timeStampInSeconds), explicitlyConfirmed);
+            if (!isValid) return;
+        }
         UserHistoryDictionary.addToDictionary(userHistoryDictionary, ngramContext, secondWord,
                 isValid, timeStampInSeconds);
     }
@@ -631,9 +686,57 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
     }
 
     @Override
+    public boolean isBlockedSuggestion(final String word) {
+        final BlockedWords blocked = mBlockedWords;
+        return blocked != null && blocked.contains(word);
+    }
+
+    @Override
+    public void recordAppWord(final String app, final String word) {
+        final AppWordUsage usage = mAppWordUsage;
+        final Locale locale = getLocale();
+        if (usage != null && locale != null) {
+            usage.record(locale, app, word, TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis()));
+        }
+    }
+
+    @Override
+    public int getAppWordBonus(final String app, final String word) {
+        final AppWordUsage usage = mAppWordUsage;
+        final Locale locale = getLocale();
+        if (usage == null || locale == null || !mHistorySuggestionsEnabled) return 0;
+        return usage.bonus(locale, app, word, TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis()));
+    }
+
+    @Override
+    public void recordCorrectionRejection(final String typed, final String replacement) {
+        final CorrectionRejections rejections = mCorrectionRejections;
+        final Locale locale = getLocale();
+        if (rejections != null && locale != null) {
+            rejections.record(locale, typed, replacement,
+                    TimeUnit.MILLISECONDS.toSeconds(System.currentTimeMillis()));
+        }
+    }
+
+    @Override
+    public int getCorrectionRejections(final String typed, final String replacement) {
+        final CorrectionRejections rejections = mCorrectionRejections;
+        final Locale locale = getLocale();
+        if (rejections == null || locale == null || !mHistorySuggestionsEnabled) return 0;
+        return rejections.getCount(locale, typed, replacement,
+                TimeUnit.MILLISECONDS.toSeconds(System.currentTimeMillis()));
+    }
+
+    @Override
     public void unlearnFromUserHistory(final String word,
             @Nonnull final NgramContext ngramContext, final long timeStampInSeconds,
             final int eventType) {
+        final PendingWords pendingWords = mPendingWords;
+        final Locale locale = getLocale();
+        if (pendingWords != null && locale != null) {
+            pendingWords.forget(locale, word);
+            pendingWords.forget(locale, word.toLowerCase(locale));
+        }
         // TODO: Decide whether or not to remove the word on EVENT_BACKSPACE.
         if (eventType != Constants.EVENT_BACKSPACE) {
             removeWord(Dictionary.TYPE_USER_HISTORY, word);
@@ -657,7 +760,7 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
         final float[] weightOfLangModelVsSpatialModel =
                 new float[] { Dictionary.NOT_A_WEIGHT_OF_LANG_MODEL_VS_SPATIAL_MODEL };
         for (final String dictType : ALL_DICTIONARY_TYPES) {
-            final Dictionary dictionary = mDictionaryGroup.getDict(dictType);
+            final Dictionary dictionary = getDictionaryForSuggestions(dictType);
             if (null == dictionary) continue;
             final float weightForLocale = composedData.mIsBatchMode
                     ? mDictionaryGroup.mWeightForGesturingInLocale
@@ -698,7 +801,7 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
             return false;
         }
         for (final String dictType : dictionariesToCheck) {
-            final Dictionary dictionary = mDictionaryGroup.getDict(dictType);
+            final Dictionary dictionary = getDictionaryForSuggestions(dictType);
             // Ideally the passed map would come out of a {@link java.util.concurrent.Future} and
             // would be immutable once it's finished initializing, but concretely a null test is
             // probably good enough for the time being.
@@ -717,7 +820,7 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
         }
         int maxFreq = Dictionary.NOT_A_PROBABILITY;
         for (final String dictType : ALL_DICTIONARY_TYPES) {
-            final Dictionary dictionary = mDictionaryGroup.getDict(dictType);
+            final Dictionary dictionary = getDictionaryForSuggestions(dictType);
             if (dictionary == null) continue;
             final int tempFreq = dictionary.getFrequency(word);
             if (tempFreq >= maxFreq) {

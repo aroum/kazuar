@@ -7,3 +7,7 @@
 # Instrumentation discovers JUnit tests through annotations/reflection.
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 -keep class io.github.aroum.kazuar.inputmethod.latin.settings.ShrunkApkSmokeTest { *; }
+-keep class io.github.aroum.kazuar.inputmethod.latin.DictionaryQualityTest { *; }
+-keep class io.github.aroum.kazuar.inputmethod.latin.settings.LearnedWordsEditorTest { *; }
+-keep class io.github.aroum.kazuar.inputmethod.latin.PersonalizationFlowTest { *; }
+-keep class io.github.aroum.kazuar.inputmethod.latin.CorrectionQualityTest { *; }

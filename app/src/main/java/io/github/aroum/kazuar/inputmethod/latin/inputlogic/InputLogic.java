@@ -172,8 +172,10 @@ public final class InputLogic {
         if (word == null || mLatinIME == null) {
             return null;
         }
-        return io.github.aroum.kazuar.inputmethod.latin.PersonalDictionaryShortcutCache.getShortcutReplacement(
-                mLatinIME, word, getDictionaryFacilitatorLocale());
+        final String replacement = io.github.aroum.kazuar.inputmethod.latin.PersonalDictionaryShortcutCache
+                .getShortcutReplacement(mLatinIME, word, getDictionaryFacilitatorLocale());
+        return replacement == null || mDictionaryFacilitator.isBlockedSuggestion(replacement)
+                ? null : replacement;
     }
 
 
@@ -449,7 +451,7 @@ public final class InputLogic {
                 final int timeStampInSeconds = (int)TimeUnit.MILLISECONDS.toSeconds(
                         System.currentTimeMillis());
                 performAdditionToUserHistoryDictionary(settingsValues, mWordBeingCorrectedByCursor,
-                        NgramContext.EMPTY_PREV_WORDS_INFO);
+                        NgramContext.EMPTY_PREV_WORDS_INFO, false, false);
             }
         } else {
             // resetEntireInputState calls resetCachesUponCursorMove, but forcing the
@@ -1541,6 +1543,7 @@ public final class InputLogic {
     }
 
     void unlearnWord(final String word, final SettingsValues settingsValues, final int eventType) {
+        if (!settingsValues.mLearnWords) return;
         final NgramContext ngramContext = mConnection.getNgramContextFromNthPreviousWord(
             settingsValues.mSpacingAndPunctuations, 2);
         final long timeStampInSeconds = TimeUnit.MILLISECONDS.toSeconds(
@@ -1777,12 +1780,9 @@ public final class InputLogic {
     }
 
     private void performAdditionToUserHistoryDictionary(final SettingsValues settingsValues,
-            final String suggestion, @Nonnull final NgramContext ngramContext) {
-        // Explicit per-app learning is independent of autocorrection.
-        if ((!settingsValues.mInputAttributes.mHasAppOverride
-                && !settingsValues.mAutoCorrectionEnabledPerUserSettings)
-            || settingsValues.mIncognitoModeEnabled)
-            return;
+            final String suggestion, @Nonnull final NgramContext ngramContext,
+            final boolean typedAsIs, final boolean explicitlyConfirmed) {
+        if (!settingsValues.mLearnWords) return;
         if (mConnection.hasSlowInputConnection()) {
             // Since we don't unlearn when the user backspaces on a slow InputConnection,
             // turn off learning to guard against adding typos that the user later deletes.
@@ -1796,7 +1796,13 @@ public final class InputLogic {
         final int timeStampInSeconds = (int)TimeUnit.MILLISECONDS.toSeconds(
                 System.currentTimeMillis());
         mDictionaryFacilitator.addToUserHistory(suggestion, wasAutoCapitalized,
-                ngramContext, timeStampInSeconds, settingsValues.mBlockPotentiallyOffensive);
+                ngramContext, timeStampInSeconds, settingsValues.mBlockPotentiallyOffensive,
+                typedAsIs, explicitlyConfirmed);
+        if ((typedAsIs || mDictionaryFacilitator.isValidSuggestionWord(suggestion))
+                && suggestion.indexOf(' ') < 0) {
+            mDictionaryFacilitator.recordAppWord(
+                    settingsValues.mInputAttributes.mTargetApplicationPackageName, suggestion);
+        }
         mSuggest.clearPredictionCache();
     }
 
@@ -2017,6 +2023,10 @@ public final class InputLogic {
             unlearnWord(committedWordString, inputTransaction.getMSettingsValues(),
                     Constants.EVENT_REVERT);
         }
+        if (settingsValues.mLearnWords) {
+            mDictionaryFacilitator.recordCorrectionRejection(
+                    originallyTypedWordString, committedWordString);
+        }
         final String stringToCommit = originallyTypedWord +
                 (separatorIsSpace ? "" : separatorString);
         final SpannableString textToCommit = new SpannableString(stringToCommit);
@@ -2054,8 +2064,9 @@ public final class InputLogic {
                     0 /* start */, lastCharIndex /* end */, 0 /* flags */);
         }
 
-        if (separatorIsSpace
-                || !settingsValues.mSpacingAndPunctuations.mCurrentLanguageHasSpaces) {
+        if ((separatorIsSpace
+                || !settingsValues.mSpacingAndPunctuations.mCurrentLanguageHasSpaces)
+                && originallyTypedWordString.indexOf(' ') < 0) {
             // Restore the word as a composition at the current cursor. Do not rediscover its
             // bounds from an editor that may still be processing this batch of replacements.
             final int[] codePoints = StringUtils.toCodePointArray(stringToCommit);
@@ -2479,6 +2490,9 @@ public final class InputLogic {
                 stringToCommit = shortcutReplacement;
             }
         }
+        if (typedWord.equals(stringToCommit) && tryJoinSplitWord(settingsValues, typedWord, separator)) {
+            return;
+        }
         if (stringToCommit != null) {
             if (TextUtils.isEmpty(typedWord)) {
                 throw new RuntimeException("We have an auto-correction but the typed word "
@@ -2498,6 +2512,55 @@ public final class InputLogic {
                         typedWord, stringToCommit));
             }
         }
+    }
+
+    private boolean tryJoinSplitWord(final SettingsValues settings, final String typed,
+            final String separator) {
+        if (!settings.mSplitSpaceNeighborWords || !" ".equals(separator)
+                || settings.isUriField() || settings.mInputAttributes.mIsPasswordField
+                || mWordComposer.isResumed() || mWordComposer.isBatchMode()
+                || mWordComposer.isMostlyCaps() || mConnection.hasSlowInputConnection()
+                || mConnection.hasSelection() || !mConnection.isCursorPositionKnown()) return false;
+        final Keyboard keyboard = mLatinIME.mKeyboardSwitcher.getKeyboard();
+        if (keyboard == null || keyboard.mId.mMode == KeyboardId.MODE_EMAIL) return false;
+        final int cursor = mConnection.getExpectedSelectionEnd();
+        final CharSequence beforeCursor = mConnection.getCurrentTextBeforeCursor(50);
+        final String original = splitWordBeforeCursor(beforeCursor, cursor, typed);
+        if (original == null) return false;
+        final String previous = original.substring(0, original.length() - typed.length() - 1);
+        if (!Character.isLowerCase(typed.codePointAt(0))
+                || mDictionaryFacilitator.isValidSuggestionWord(previous)
+                || mDictionaryFacilitator.isValidSuggestionWord(typed)) return false;
+        final String joined = previous + typed;
+        final int frequency = mDictionaryFacilitator.getFrequency(joined);
+        if (frequency < 100 || frequency / 1020f < settings.mAutoCorrectionThreshold
+                || mDictionaryFacilitator.isBlockedSuggestion(joined)
+                || mDictionaryFacilitator.getCorrectionRejections(original, joined) != 0
+                || (settings.mEnableMacroReplacements && getMacroReplacement(joined) != null)
+                || !mConnection.expandCompositionBeforeCursor(original)) return false;
+
+        commitChosenWord(settings, joined, LastComposedWord.COMMIT_TYPE_DECIDED_WORD, separator);
+        mLastComposedWord = new LastComposedWord(mLastComposedWord.mEvents, null, original, joined,
+                separator, mLastComposedWord.mNgramContext, mLastComposedWord.mCapitalizedMode);
+        return true;
+    }
+
+    static String splitWordBeforeCursor(final CharSequence before, final int cursor, final String typed) {
+        if (before == null || typed.codePointCount(0, typed.length()) < 2
+                || !typed.codePoints().allMatch(Character::isLetter)
+                || before.length() <= typed.length() + 1) return null;
+        final int space = before.length() - typed.length() - 1;
+        if (before.charAt(space) != ' '
+                || !typed.contentEquals(before.subSequence(space + 1, before.length()))) return null;
+        int start = space;
+        while (start > 0 && Character.isLetter(Character.codePointBefore(before, start))) {
+            start -= Character.charCount(Character.codePointBefore(before, start));
+        }
+        if (start == 0 && before.length() < cursor) return null;
+        if (start > 0 && !Character.isWhitespace(Character.codePointBefore(before, start))) return null;
+        final int previousLength = Character.codePointCount(before, start, space);
+        return previousLength >= 2 && previousLength + typed.codePointCount(0, typed.length()) <= 48
+                ? before.subSequence(start, before.length()).toString() : null;
     }
 
     /**
@@ -2554,7 +2617,15 @@ public final class InputLogic {
             startTimeMillis = System.currentTimeMillis();
         }
         // Add the word to the user history dictionary
-        performAdditionToUserHistoryDictionary(settingsValues, chosenWord, ngramContext);
+        final boolean typedAsIs = !mWordComposer.isBatchMode() && !mWordComposer.isResumed()
+                && chosenWord.contentEquals(chosenWordWithSuggestions)
+                && chosenWord.equals(mWordComposer.getTypedWord());
+        if (typedAsIs && !settingsValues.mIncognitoModeEnabled) {
+            final Keyboard keyboard = mLatinIME.mKeyboardSwitcher.getKeyboard();
+            if (keyboard != null) keyboard.observeConfirmedTouches(mWordComposer.getComposedDataSnapshot());
+        }
+        performAdditionToUserHistoryDictionary(settingsValues, chosenWord, ngramContext,
+                typedAsIs, typedAsIs && commitType == LastComposedWord.COMMIT_TYPE_MANUAL_PICK);
         if (DebugFlags.DEBUG_ENABLED) {
             long runTimeMillis = System.currentTimeMillis() - startTimeMillis;
             Log.d(TAG, "commitChosenWord() : " + runTimeMillis + " ms to run "

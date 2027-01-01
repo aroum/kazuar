@@ -21,15 +21,10 @@
 <resources>
     <!-- The array of auto correction threshold values. -->
     <string-array name="auto_correction_threshold_values" translatable="false">
-        <!-- Modest : Suggestion whose normalized score is greater than this value
-             will be subject to auto-correction. -->
+        <!-- Cautious, balanced and aggressive thresholds. Keep the stored indexes stable. -->
         <item>0.185</item>
-        <!-- Aggressive -->
-        <item>0.067</item>
-        <!-- Very Aggressive : Suggestion whose normalized score is greater than this value
-             will be subject to auto-correction. "floatNegativeInfinity" is a special marker
-             string for Float.NEGATIVE_INFINITY -->
-        <item>floatNegativeInfinity</item>
+        <item>0.040</item>
+        <item>0.025</item>
     </string-array>
 
     <!-- Chosen to be slightly less than the "aggressive" threshold. This is the threshold for

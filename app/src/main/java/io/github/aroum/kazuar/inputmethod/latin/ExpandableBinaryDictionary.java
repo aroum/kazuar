@@ -257,17 +257,13 @@ abstract public class ExpandableBinaryDictionary extends Dictionary {
         });
     }
 
-    public void flushSync() {
+    public boolean flushSync() {
         mLock.writeLock().lock();
         try {
-            final BinaryDictionary binaryDictionary = getBinaryDictionary();
-            if (binaryDictionary != null && binaryDictionary.isValidDictionary()) {
-                if (binaryDictionary.needsToRunGC(false /* mindsBlockByGC */)) {
-                    binaryDictionary.flushWithGCIfHasUpdated();
-                } else {
-                    binaryDictionary.flush();
-                }
-            }
+            final BinaryDictionary dictionary = getBinaryDictionary();
+            if (dictionary == null) return true;
+            return dictionary.needsToRunGC(false /* mindsBlockByGC */)
+                    ? dictionary.flushWithGCIfHasUpdated() : dictionary.flush();
         } finally {
             mLock.writeLock().unlock();
         }

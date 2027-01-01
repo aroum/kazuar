@@ -7,7 +7,19 @@ import os
 from pathlib import Path
 import sys
 
-SCENARIOS = {"coldStartup", "keyboardShow", "keyboardTyping", "keyboardDeletion"}
+SCENARIOS = {"coldStartup", "keyboardShow", "keyboardTyping", "keyboardTypingWithHistory",
+             "keyboardTypingRussian", "keyboardDeletion"}
+
+TYPING_SCENARIOS = {"keyboardTyping", "keyboardTypingRussian", "keyboardTypingWithHistory"}
+
+
+def has_suggestion_measurements(item: dict) -> bool:
+    metrics = item.get("metrics", {})
+    for metric in ("Kazuar.suggestionsCount", "Kazuar.suggestionsSumMs"):
+        minimum = metrics.get(metric, {}).get("minimum")
+        if type(minimum) not in (int, float) or not math.isfinite(minimum) or minimum <= 0:
+            return False
+    return True
 
 
 def summarize(source: Path, destination: Path) -> bool:
@@ -52,6 +64,9 @@ def summarize(source: Path, destination: Path) -> bool:
                     if stats:
                         measurements += 1
                         lines.append(f"- **{metric}** — " + "; ".join(stats))
+            if scenario in TYPING_SCENARIOS and not has_suggestion_measurements(item):
+                lines.append("Missing or empty suggestion trace measurements.")
+                valid = False
             valid &= measurements > 0
             lines.append("")
     missing = SCENARIOS - scenarios
@@ -61,6 +76,7 @@ def summarize(source: Path, destination: Path) -> bool:
     lines += [f"Perfetto traces: {len(traces)} (expected at least {expected_traces})", "",
               "Download the performance artifact and open a `.perfetto-trace` at https://ui.perfetto.dev/ or in Android Studio.",
               "`Kazuar.keyInput` measures synchronous key dispatch and state updates. Suggestions may continue asynchronously.",
+              "`Kazuar.suggestions` measures suggestion processing duration and excludes scheduling delay.",
               "`Kazuar.createInputView` measures input-view creation when it occurs. Showing a cached keyboard need not create a new view.",
               "Frame metrics measure rendered frames. UI automation and waits are included in scenario durations.",
               "Memory/gfxinfo snapshots describe prepared live IME processes before measurements, not peak memory or leaks."]

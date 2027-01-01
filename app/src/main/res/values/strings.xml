@@ -151,11 +151,11 @@
     <!-- Option to disable auto correction. [CHAR LIMIT=20] -->
     <string name="auto_correction_threshold_mode_off">Off</string>
     <!-- Option to suggest auto correction suggestions modestly. Auto-corrects only to a word which has small edit distance from typed word. [CHAR LIMIT=20] -->
-    <string name="auto_correction_threshold_mode_modest">Modest</string>
+    <string name="auto_correction_threshold_mode_modest">Cautious</string>
     <!-- Option to suggest auto correction suggestions aggressively. Auto-corrects to a word which has even large edit distance from typed word. [CHAR LIMIT=20] -->
-    <string name="auto_correction_threshold_mode_aggressive">Aggressive</string>
+    <string name="auto_correction_threshold_mode_aggressive">Balanced</string>
     <!-- Option to suggest auto correction suggestions very aggressively. Auto-corrects to a word which has even large edit distance from typed word. [CHAR LIMIT=20] -->
-    <string name="auto_correction_threshold_mode_very_aggressive">Very aggressive</string>
+    <string name="auto_correction_threshold_mode_very_aggressive">Aggressive</string>
     <!-- Option to enable using next word suggestions. After the user types a space, with this option on, the keyboard will try to predict the next word. -->
     <string name="bigram_prediction">Next-word suggestions</string>
     <!-- Description for "next word suggestion" option. This displays suggestions even when there is no input, based on the previous word. -->
@@ -714,4 +714,18 @@ disposition rather than other common dispositions for Latin languages. [CHAR LIM
     <string name="prefs_key_popup_dismiss_end_x_scale_settings">Key popup dismiss end X scale</string>
     <string name="prefs_key_popup_dismiss_end_y_scale_settings">Key popup dismiss end Y scale</string>
     <string name="prefs_dump_dynamic_dicts">Dump dictionary</string>
+    <string name="learn_words">Learn from typing</string>
+    <string name="learn_words_summary">Remember words you type even when autocorrection is off</string>
+    <string name="adapt_touch">Adapt to your taps</string>
+    <string name="reset_touch_calibration">Reset tap adaptation</string>
+    <string name="blocked_suggestion_words">Blocked suggestions</string>
+    <string name="block_suggestion_word">Block a suggestion</string>
+    <string name="unblock_suggestion_word">Unblock</string>
+    <string name="invalid_blocked_word">Cannot block this word</string>
+    <string name="edit_learned_words">Learned words</string>
+    <string name="search_learned_words">Search words</string>
+    <string name="no_learned_words">No learned words</string>
+    <string name="delete_learned_word">Delete word</string>
+    <string name="invalid_learned_word">Enter one word</string>
+    <string name="learned_words_error">Cannot access learned words</string>
 </resources>

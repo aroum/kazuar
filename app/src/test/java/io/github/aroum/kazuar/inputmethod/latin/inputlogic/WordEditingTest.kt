@@ -34,6 +34,89 @@ class WordEditingTest {
         override fun setNeutralSuggestionStrip() {}
     }
 
+    @Test fun expandCompositionCommitsOnlyVerifiedEditorText() {
+        for (acceptsRegion in listOf(false, true)) {
+            val ime = Robolectric.buildService(TestIme::class.java).get()
+            val editor = EditText(ime).apply {
+                setText("моя клав иатура")
+                setSelection(length())
+            }
+            var regionRequests = 0
+            ime.editorConnection = object : BaseInputConnection(editor, true) {
+                override fun getEditable() = editor.text
+                override fun setComposingRegion(start: Int, end: Int): Boolean {
+                    regionRequests++
+                    return acceptsRegion && super.setComposingRegion(start, end)
+                }
+            }
+            val connection = InputLogic(ime, io.github.aroum.kazuar.inputmethod.latin.DictionaryFacilitatorImpl())
+                .mConnection
+            connection.resetCachesUponCursorMoveAndReturnSuccess(editor.selectionStart, editor.selectionEnd, false)
+            connection.beginBatchEdit()
+            try {
+                assertEquals(false, connection.expandCompositionBeforeCursor("клав ошибка"))
+                assertEquals(0, regionRequests)
+                assertEquals(acceptsRegion, connection.expandCompositionBeforeCursor("клав иатура"))
+                assertEquals(1, regionRequests)
+                if (acceptsRegion) connection.commitText("клавиатура", 1)
+            } finally {
+                connection.endBatchEdit()
+            }
+            assertEquals(if (acceptsRegion) "моя клавиатура" else "моя клав иатура", editor.text.toString())
+        }
+    }
+
+    @Test fun backspaceRevertsJoinOnlyWhenEditorStillHasTheCommittedText() {
+        val locale = Locale.forLanguageTag("ru")
+        val context = RuntimeEnvironment.getApplication()
+        for (editorChangedText in listOf(false, true)) {
+            val ime = Robolectric.buildService(TestIme::class.java).get()
+            val editor = EditText(ime).apply {
+                setText(if (editorChangedText) "моя клавиатура!" else "моя клавиатура ")
+                setSelection(length())
+            }
+            ime.editorConnection = object : BaseInputConnection(editor, true) {
+                override fun getEditable() = editor.text
+            }
+            val singleton = RichInputMethodManager::class.java.getDeclaredField("sInstance")
+                .apply { isAccessible = true }.get(null)
+            singleton.javaClass.getDeclaredField("mImm").apply { isAccessible = true }
+                .set(singleton, ime.getSystemService(Context.INPUT_METHOD_SERVICE))
+            val info = EditorInfo().apply {
+                packageName = "org.example.editor"
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
+            }
+            val settings = SettingsValues(context, DeviceProtectedUtils.getSharedPreferences(context),
+                context.resources, InputAttributes(info, false, context.packageName))
+            val rejections = mutableListOf<List<Any?>>()
+            val dictionaries = Proxy.newProxyInstance(DictionaryFacilitator::class.java.classLoader,
+                arrayOf(DictionaryFacilitator::class.java)) { _, method, args ->
+                if (method.name == "recordCorrectionRejection") rejections.add(args.toList())
+                when (method.returnType) {
+                    Locale::class.java -> locale
+                    java.lang.Boolean.TYPE -> false
+                    java.lang.Integer.TYPE -> 0
+                    else -> null
+                }
+            } as DictionaryFacilitator
+            val logic = InputLogic(ime, dictionaries)
+            logic.mConnection.resetCachesUponCursorMoveAndReturnSuccess(editor.selectionStart, editor.selectionEnd, false)
+            logic.mLastComposedWord = LastComposedWord(arrayListOf(), null, "клав иатура",
+                "клавиатура", " ", NgramContext.EMPTY_PREV_WORDS_INFO, WordComposer.CAPS_MODE_OFF)
+
+            logic.onCodeInput(settings,
+                Event.createSoftwareKeypressEvent(Event.NOT_A_CODE_POINT, Constants.CODE_DELETE,
+                    Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false),
+                0, ScriptUtils.SCRIPT_CYRILLIC, ime.mHandler)
+
+            assertEquals(if (editorChangedText) "моя клавиатура" else "моя клав иатура",
+                editor.text.toString())
+            assertEquals(if (editorChangedText) emptyList() else listOf(listOf("клав иатура", "клавиатура")),
+                rejections)
+            ime.mHandler.removeCallbacksAndMessages(null)
+        }
+    }
+
     @Test fun deleteAndInsertAtEitherWordKeepsSeparator() {
         for (position in listOf("цифрые".length, "цифрые которые".length, -1, -2)) {
             val prediction = position < 0

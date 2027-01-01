@@ -43,6 +43,7 @@ import javax.annotation.Nullable;
  * DictionaryFacilitator as a client for interacting with dictionaries.
  */
 public interface DictionaryFacilitator {
+    default void setHistorySuggestionsEnabled(final boolean enabled) {}
 
     String[] ALL_DICTIONARY_TYPES = new String[] {
             Dictionary.TYPE_MAIN,
@@ -150,7 +151,24 @@ public interface DictionaryFacilitator {
 
     void addToUserHistory(final String suggestion, final boolean wasAutoCapitalized,
             @Nonnull final NgramContext ngramContext, final long timeStampInSeconds,
-            final boolean blockPotentiallyOffensive);
+            final boolean blockPotentiallyOffensive, final boolean typedAsIs,
+            final boolean explicitlyConfirmed);
+
+    default boolean isBlockedSuggestion(final String word) {
+        return false;
+    }
+
+    default void recordAppWord(final String app, final String word) {}
+
+    default int getAppWordBonus(final String app, final String word) {
+        return 0;
+    }
+
+    default void recordCorrectionRejection(final String typed, final String replacement) {}
+
+    default int getCorrectionRejections(final String typed, final String replacement) {
+        return 0;
+    }
 
     void unlearnFromUserHistory(final String word,
             @Nonnull final NgramContext ngramContext, final long timeStampInSeconds,
