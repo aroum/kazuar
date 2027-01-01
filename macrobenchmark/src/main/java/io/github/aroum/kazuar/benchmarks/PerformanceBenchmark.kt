@@ -39,7 +39,6 @@ class PerformanceBenchmark {
     @Before fun requireDisposableDevice() {
         check(args.getString("ephemeralDevice") == "true")
         check(Build.HARDWARE in listOf("ranchu", "goldfish") || Build.FINGERPRINT.contains("generic"))
-        selectKeyboard()
     }
 
     private fun selectKeyboard(subtypeId: Int = ENGLISH_SUBTYPE) {
@@ -57,14 +56,15 @@ class PerformanceBenchmark {
             SystemClock.sleep(100)
         } while (SystemClock.uptimeMillis() < deadline)
         check(IME in methods) { "Profiling IME was not registered: $methods" }
+        device.executeShellCommand("ime disable $IME")
         device.executeShellCommand("ime enable $IME")
         // Pin the declared subtype explicitly, rather than relying on implicit selection.
         device.executeShellCommand("settings put secure enabled_input_methods $IME;$subtypeId")
         device.executeShellCommand("ime set $IME")
         device.executeShellCommand("settings put secure selected_input_method_subtype $subtypeId")
+        device.executeShellCommand("am wait-for-broadcast-idle")
         val selected = device.executeShellCommand("settings get secure default_input_method").trim()
         check(selected == IME) { "Expected $IME, selected $selected" }
-        device.executeShellCommand("am wait-for-broadcast-idle")
     }
 
     private fun editorIntent(text: String = "") = Intent().apply {
@@ -165,7 +165,11 @@ class PerformanceBenchmark {
         compilationMode = CompilationMode.Full(),
         startupMode = StartupMode.COLD,
         iterations = iterations,
-        setupBlock = { pressHome() }
+        setupBlock = {
+            device.executeShellCommand("ime disable $IME")
+            device.executeShellCommand("am wait-for-broadcast-idle")
+            pressHome()
+        }
     ) {
         startActivityAndWait(Intent().apply {
             component = ComponentName(PACKAGE, "$NAMESPACE.settings.SettingsActivity")
@@ -179,8 +183,8 @@ class PerformanceBenchmark {
         compilationMode = CompilationMode.Full(),
         iterations = iterations,
         setupBlock = {
-            selectKeyboard()
             startActivityAndWait(editorIntent())
+            selectKeyboard()
             editor().click()
             key("a")
             awaitReady()
@@ -200,8 +204,8 @@ class PerformanceBenchmark {
         compilationMode = CompilationMode.Full(),
         iterations = iterations,
         setupBlock = {
-            selectKeyboard(ENGLISH_SUBTYPE)
             startActivityAndWait(editorIntent())
+            selectKeyboard(ENGLISH_SUBTYPE)
             editor().click()
             key("a")
             awaitReady("en_US")
@@ -222,8 +226,8 @@ class PerformanceBenchmark {
         compilationMode = CompilationMode.Full(),
         iterations = iterations,
         setupBlock = {
-            selectKeyboard(ENGLISH_SUBTYPE)
             startActivityAndWait(editorIntent())
+            selectKeyboard(ENGLISH_SUBTYPE)
             editor().click()
             key("a")
             awaitReady("en_US")
@@ -249,8 +253,8 @@ class PerformanceBenchmark {
         compilationMode = CompilationMode.Full(),
         iterations = iterations,
         setupBlock = {
-            selectKeyboard(RUSSIAN_SUBTYPE)
             startActivityAndWait(editorIntent())
+            selectKeyboard(RUSSIAN_SUBTYPE)
             editor().click()
             key("а")
             awaitReady("ru")
@@ -270,8 +274,8 @@ class PerformanceBenchmark {
         compilationMode = CompilationMode.Full(),
         iterations = iterations,
         setupBlock = {
-            selectKeyboard()
             startActivityAndWait(editorIntent("one testing"))
+            selectKeyboard()
             editor().click()
             key("Delete")
             awaitReady()
