@@ -6,6 +6,8 @@ import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.aroum.kazuar.inputmethod.keyboard.TouchCalibration
+import io.github.aroum.kazuar.inputmethod.latin.common.ComposedData
+import io.github.aroum.kazuar.inputmethod.latin.common.InputPointers
 import io.github.aroum.kazuar.inputmethod.latin.personalization.AppWordUsage
 import io.github.aroum.kazuar.inputmethod.latin.personalization.BlockedWords
 import io.github.aroum.kazuar.inputmethod.latin.personalization.CorrectionRejections
@@ -16,6 +18,7 @@ import io.github.aroum.kazuar.inputmethod.latin.settings.BackupRepository
 import io.github.aroum.kazuar.inputmethod.latin.settings.LearnedWordsEditor
 import io.github.aroum.kazuar.inputmethod.latin.settings.PersonalizationBackup
 import io.github.aroum.kazuar.inputmethod.latin.settings.Settings
+import io.github.aroum.kazuar.inputmethod.latin.settings.SettingsValuesForSuggestion
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -111,18 +114,31 @@ class PersonalizationFlowTest {
         val word = "archiveword"
         val continuation = "archivecontinuation"
         val settings = prefs("test-full-archive-settings")
+        val toggles = listOf(Settings.PREF_KEY_LEARN_WORDS, Settings.PREF_KEY_USE_PERSONALIZED_DICTS,
+            Settings.PREF_ADAPT_TOUCH)
+        fun setToggles(enabled: Boolean) {
+            val editor = settings.edit()
+            toggles.forEach { editor.putBoolean(it, enabled) }
+            assertTrue(editor.commit())
+        }
         val archive = File.createTempFile("kazuar-full-archive-", ".zip", context.cacheDir)
         val blocked = BlockedWords(prefs(BlockedWords.PREFERENCES_NAME))
+        val afterWord = NgramContext(NgramContext.WordInfo(word))
         fun dictionary() = PersonalizationHelper.getUserHistoryDictionary(context, locale, null)
+        fun predictions() = dictionary().getSuggestions(
+            ComposedData(InputPointers(1), false, ""), afterWord, 0,
+            SettingsValuesForSuggestion(false), 0, 1f, null
+        ).orEmpty().map { it.mWord to it.mScore }
         try {
-            settings.edit().putBoolean(Settings.PREF_KEY_LEARN_WORDS, false).commit()
+            setToggles(false)
             assertTrue(blocked.add("blockedfixture"))
             val history = dictionary()
             val timestamp = (System.currentTimeMillis() / 1000).toInt()
             UserHistoryDictionary.addToDictionary(history, NgramContext.EMPTY_PREV_WORDS_INFO,
                 word, true, timestamp)
-            UserHistoryDictionary.addToDictionary(history, NgramContext(NgramContext.WordInfo(word)),
-                continuation, true, timestamp)
+            repeat(3) {
+                UserHistoryDictionary.addToDictionary(history, afterWord, continuation, true, timestamp)
+            }
             assertTrue(LearnedWordsEditor.words(context, locale).contains(word))
             BackupRepository.export(context, settings, Uri.fromFile(archive), 1007)
             ZipFile(archive).use { zip ->
@@ -132,19 +148,22 @@ class PersonalizationFlowTest {
                 assertTrue("Missing native word in exported history", json.contains(word))
             }
 
+            val beforeRestore = predictions()
+            assertTrue(beforeRestore.any { it.first == continuation })
             LearnedWordsEditor.edit(context, locale, word, null)
             assertFalse(LearnedWordsEditor.words(context, locale).contains(word))
             blocked.remove("blockedfixture")
-            settings.edit().putBoolean(Settings.PREF_KEY_LEARN_WORDS, true).commit()
+            setToggles(true)
 
             BackupRepository.restore(context, settings, Uri.fromFile(archive), 1008)
             assertTrue(LearnedWordsEditor.words(context, locale).contains(word))
             val restoredWord = dictionary().wordPropertiesForSyncing.first { it.mWord == word }
             assertTrue(restoredWord.mNgrams.orEmpty().any {
-                it.mTargetWord.mWord == continuation && it.mTargetWord.mProbabilityInfo.mCount == 1
+                it.mTargetWord.mWord == continuation && it.mTargetWord.mProbabilityInfo.mCount == 3
             })
+            assertEquals(beforeRestore, predictions())
             assertTrue(blocked.contains("blockedfixture"))
-            assertFalse(settings.getBoolean(Settings.PREF_KEY_LEARN_WORDS, true))
+            toggles.forEach { assertFalse(it, settings.getBoolean(it, true)) }
         } finally {
             LearnedWordsEditor.edit(context, locale, continuation, null)
             LearnedWordsEditor.edit(context, locale, word, null)
