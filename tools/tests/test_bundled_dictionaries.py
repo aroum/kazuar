@@ -20,6 +20,13 @@ class BundledDictionaryChecks(unittest.TestCase):
             path.write_bytes(b"nope\x00\xca")
             self.assertIn("invalid or truncated", CHECKER.check(path)[0])
 
+    def test_rejects_unrepresentable_delight3_constant(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "delight3.dict"
+            # The on-disk header stores the format version in an unsigned 16-bit field.
+            path.write_bytes(CHECKER.MAGIC + b"\xff\xff")
+            self.assertIn("unsupported static format version", CHECKER.check(path)[0])
+
     def test_rejects_unknown_version(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "unknown.dict"

@@ -7,7 +7,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "app/src/main/res/raw"
 MAGIC = bytes.fromhex("9bc13afe")
-SUPPORTED_STATIC_VERSIONS = {202, 86736212}
+SUPPORTED_STATIC_VERSIONS = {202}
 
 
 def check(path: Path) -> list[str]:
