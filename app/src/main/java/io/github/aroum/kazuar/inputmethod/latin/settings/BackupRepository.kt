@@ -69,7 +69,9 @@ internal object BackupRepository {
         if (operation == 1005 || operation == 1007) {
             synchronized(PersonalizationHelper.DICTIONARY_IO_LOCK) {
                 PersonalizationHelper.flushAllUserHistoryDictionaries()
-                entries["history.json"] = HistoryBackup.export(context).toString().toByteArray(Charsets.UTF_8)
+                entries["history.json"] = HistoryBackup.export(context)
+                        .put("personalization", PersonalizationBackup.export(context))
+                        .toString().toByteArray(Charsets.UTF_8)
             }
         }
         require(entries.values.all { it.size <= BackupArchive.MAX_ENTRY_BYTES } &&
@@ -98,7 +100,8 @@ internal object BackupRepository {
             when (operation) {
                 1002 -> mapOf("settings.json" to BackupArchive.readBounded(it))
                 1004 -> mapOf("dictionary.json" to BackupArchive.readBounded(it))
-                1006, 1008 -> BackupArchive.read(it)
+                1006 -> BackupArchive.read(it).filterKeys { name -> name == "history.json" }
+                1008 -> BackupArchive.read(it)
                 else -> error("Unknown backup operation")
             }
         }
@@ -112,7 +115,10 @@ internal object BackupRepository {
             io.github.aroum.kazuar.inputmethod.keyboard.internal.AnsiThemePalette.validate(it)
         }
         val dictionary = entries["dictionary.json"]?.let { validateDictionary(jsonArray(it)) }
-        val history = entries["history.json"]?.let { HistoryBackup.validate(jsonObject(it)) }
+        val historyJson = entries["history.json"]?.let(::jsonObject)
+        val history = historyJson?.let(HistoryBackup::validate)
+        val personalization = historyJson?.takeIf { it.has("personalization") }
+                ?.getJSONObject("personalization")?.let(PersonalizationBackup::validate)
         val transaction = File.createTempFile("restore-", "", context.filesDir).also {
             BackupRestoreJournal.register(it)
             check(it.delete() && it.mkdirs())
@@ -139,8 +145,10 @@ internal object BackupRepository {
                 val originalNames = if (history == null) emptyList() else
                     context.filesDir.listFiles { _, name -> name.startsWith(UserHistoryDictionary.NAME + ".") }
                             ?.map { it.name } ?: emptyList()
+                val previousPersonalization = personalization?.let { PersonalizationBackup.export(context) }
                 BackupRestoreJournal.begin(transaction, prefs, settings?.keys ?: emptySet(),
-                        originalNames, staged.listFiles()?.map { it.name } ?: emptyList())
+                        originalNames, staged.listFiles()?.map { it.name } ?: emptyList(),
+                        previousPersonalization)
                 try {
                     if (history != null) {
                         PersonalizationHelper.flushAllUserHistoryDictionaries()
@@ -156,6 +164,7 @@ internal object BackupRepository {
                             installed.add(target)
                         }
                     }
+                    if (personalization != null) PersonalizationBackup.restore(context, personalization)
                     if (settings != null) writePreferences(prefs, settings)
                     if (dictionary != null) insertDictionary(context, dictionary, inserted)
                     BackupRestoreJournal.committed(transaction)
@@ -163,6 +172,10 @@ internal object BackupRepository {
                     // Keep every old file until the entire restore has succeeded.
                     inserted.forEach { item ->
                         try { context.contentResolver.delete(item, null, null) }
+                        catch (rollback: Exception) { failure.addSuppressed(rollback) }
+                    }
+                    if (previousPersonalization != null) {
+                        try { PersonalizationBackup.restore(context, PersonalizationBackup.validate(previousPersonalization)) }
                         catch (rollback: Exception) { failure.addSuppressed(rollback) }
                     }
                     try { writePreferences(prefs, oldSettings, clear = true) }

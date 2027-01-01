@@ -32,6 +32,7 @@ import io.github.aroum.kazuar.inputmethod.latin.common.StringUtils;
 import io.github.aroum.kazuar.inputmethod.latin.permissions.PermissionsUtil;
 import io.github.aroum.kazuar.inputmethod.latin.personalization.AppWordUsage;
 import io.github.aroum.kazuar.inputmethod.latin.personalization.CorrectionRejections;
+import io.github.aroum.kazuar.inputmethod.latin.personalization.PersonalizationHelper;
 import io.github.aroum.kazuar.inputmethod.latin.personalization.PendingWords;
 import io.github.aroum.kazuar.inputmethod.latin.personalization.UserHistoryDictionary;
 import io.github.aroum.kazuar.inputmethod.latin.settings.SettingsValuesForSuggestion;
@@ -176,6 +177,7 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
         @Nullable public final String mAccount;
 
         @Nullable private Dictionary mMainDict;
+        private final int mHistoryGeneration = PersonalizationHelper.getHistoryGeneration();
         // Confidence that the most probable language is actually the language the user is
         // typing in. For now, this is simply the number of times a word from this language
         // has been committed in a row.
@@ -367,7 +369,9 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
         }
 
         final DictionaryGroup existingGroup = findDictionaryGroupForLocale(newLocale);
-        final boolean canReuseEntireGroup = !forceReloadMainDictionary
+        final boolean historyReplaced = existingGroup != null
+                && existingGroup.mHistoryGeneration != PersonalizationHelper.getHistoryGeneration();
+        final boolean canReuseEntireGroup = !forceReloadMainDictionary && !historyReplaced
                 && existingGroup != null
                 && TextUtils.equals(existingGroup.mAccount, account)
                 && existingGroup.hasDict(Dictionary.TYPE_MAIN, account)
@@ -400,7 +404,8 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
         final Map<String, ExpandableBinaryDictionary> subDicts = new HashMap<>();
         for (final String subDictType : subDictTypesToUse) {
             final ExpandableBinaryDictionary subDict;
-            if (existingGroup == null || !existingGroup.hasDict(subDictType, account)) {
+            if (existingGroup == null || !existingGroup.hasDict(subDictType, account)
+                    || (historyReplaced && Dictionary.TYPE_USER_HISTORY.equals(subDictType))) {
                 // Create a new dictionary.
                 subDict = getSubDict(subDictType, context, newLocale, null /* dictFile */,
                         dictNamePrefix, account);

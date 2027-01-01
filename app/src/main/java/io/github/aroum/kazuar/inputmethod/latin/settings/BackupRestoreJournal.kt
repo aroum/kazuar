@@ -15,10 +15,12 @@ internal object BackupRestoreJournal {
     private val active = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     fun register(root: File) { active.add(root.absolutePath) }
     fun unregister(root: File) { active.remove(root.absolutePath) }
-    fun begin(root: File, prefs: SharedPreferences, changed: Set<String>, oldFiles: List<String>, newFiles: List<String>) {
+    fun begin(root: File, prefs: SharedPreferences, changed: Set<String>, oldFiles: List<String>,
+              newFiles: List<String>, personalization: JSONObject? = null) {
         val json = JSONObject().put("settings", BackupSettingsCodec.encode(prefs.all, includeLocal = true))
                 .put("changed", JSONArray(changed.toList()))
                 .put("oldFiles", JSONArray(oldFiles)).put("newFiles", JSONArray(newFiles))
+        if (personalization != null) json.put("personalization", personalization)
         val file = AtomicFile(File(root, "journal.json"))
         var stream: FileOutputStream? = null
         try {
@@ -73,6 +75,9 @@ internal object BackupRestoreJournal {
                     json.getJSONArray("changed").strings().forEach { editor.remove(it) }
                     check(editor.commit())
                     BackupRepository.writePreferences(prefs, BackupSettingsCodec.decode(json.getJSONObject("settings"), allowLocal = true))
+                    json.optJSONObject("personalization")?.let {
+                        PersonalizationBackup.restore(context, PersonalizationBackup.validate(it))
+                    }
                     check(root.deleteRecursively())
                 }
     }

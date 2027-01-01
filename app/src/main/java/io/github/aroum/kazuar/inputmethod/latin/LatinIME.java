@@ -16,6 +16,7 @@
 
 package io.github.aroum.kazuar.inputmethod.latin;
 
+import io.github.aroum.kazuar.inputmethod.latin.personalization.PersonalizationHelper;
 import io.github.aroum.kazuar.inputmethod.latin.settings.ThemeDialogBuilder;
 import androidx.appcompat.app.AlertDialog;
 import android.content.BroadcastReceiver;
@@ -690,6 +691,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     private Boolean mLoadedPersonalizedDicts;
     private Boolean mLoadedHistoryStorage;
+    private int mLoadedHistoryGeneration;
 
     private void refreshPersonalizationDictionarySession(final SettingsValues settings) {
         mDictionaryFacilitator.setHistorySuggestionsEnabled(settings.mUsePersonalizedDicts);
@@ -722,7 +724,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         } else {
             subtypeLocale = subtypeSwitcherLocale;
         }
-        if (mDictionaryFacilitator.isForLocale(subtypeLocale)
+        if (mLoadedHistoryGeneration == PersonalizationHelper.getHistoryGeneration()
+                && mDictionaryFacilitator.isForLocale(subtypeLocale)
                 && mDictionaryFacilitator.isForAccount(mSettings.getCurrent().mAccount)
                 && java.util.Objects.equals(mLoadedPersonalizedDicts, mSettings.getCurrent().mUsePersonalizedDicts)
                 && java.util.Objects.equals(mLoadedHistoryStorage, needsHistoryStorage(mSettings.getCurrent()))) {
@@ -751,6 +754,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 settingsValues.mAccount, "" /* dictNamePrefix */,
                 this /* DictionaryInitializationListener */);
         mLoadedHistoryStorage = needsHistoryStorage(settingsValues);
+        mLoadedHistoryGeneration = PersonalizationHelper.getHistoryGeneration();
         if (mInputLogic != null && mInputLogic.mSuggest != null) {
             mInputLogic.mSuggest.clearPredictionCache();
         }

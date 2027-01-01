@@ -80,6 +80,7 @@ public class PersonalizationHelper {
                 }
             }
             sLangUserHistoryDictCache.clear();
+            sHistoryGeneration++;
             final File filesDir = context.getApplicationContext().getFilesDir();
             if (filesDir == null) {
                 Log.e(TAG, "context.getFilesDir() returned null.");
@@ -108,6 +109,12 @@ public class PersonalizationHelper {
         }
     }
 
+    private static volatile int sHistoryGeneration;
+
+    public static int getHistoryGeneration() {
+        return sHistoryGeneration;
+    }
+
     public static void closeAllUserHistoryDictionaries() {
         synchronized (sLangUserHistoryDictCache) {
             for (final ConcurrentHashMap.Entry<String, SoftReference<UserHistoryDictionary>> entry
@@ -120,6 +127,7 @@ public class PersonalizationHelper {
                 }
             }
             sLangUserHistoryDictCache.clear();
+            sHistoryGeneration++;
         }
     }
 
