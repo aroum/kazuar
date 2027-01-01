@@ -2,6 +2,7 @@
 package io.github.aroum.kazuar.inputmethod.latin
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Locale
@@ -24,5 +25,14 @@ class ContextPredictionsTest {
             NgramContext.WordInfo.BEGINNING_OF_SENTENCE_WORD_INFO, NgramContext.WordInfo("how"))
         assertTrue(ContextPredictions.forContext(Locale.US, separated).isEmpty())
         assertTrue(ContextPredictions.forContext(Locale.FRANCE, context("how", "are")).isEmpty())
+    }
+    @Test fun predictionCachePreservesContextPositionsAndSentenceBoundaries() {
+        val adjacent = context("how", "are")
+        val withGap = NgramContext(NgramContext.WordInfo("are"),
+            NgramContext.WordInfo.EMPTY_WORD_INFO, NgramContext.WordInfo("how"))
+        assertNotEquals(adjacent.predictionCacheKey(), withGap.predictionCacheKey())
+        assertNotEquals(NgramContext.BEGINNING_OF_SENTENCE.predictionCacheKey(),
+            context("<S>").predictionCacheKey())
+        assertEquals(adjacent.predictionCacheKey(), context("how", "are").predictionCacheKey())
     }
 }

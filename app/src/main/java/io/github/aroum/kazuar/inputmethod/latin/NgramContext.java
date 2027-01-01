@@ -132,6 +132,20 @@ public class NgramContext {
     }
 
 
+    String predictionCacheKey() {
+        final StringBuilder key = new StringBuilder();
+        for (final WordInfo info : mPrevWordsInfo) {
+            if (info == null || !info.isValid()) {
+                key.append('?');
+            } else if (info.mIsBeginningOfSentence) {
+                key.append('!');
+            } else {
+                key.append(info.mWord.length()).append(':').append(info.mWord);
+            }
+        }
+        return key.toString();
+    }
+
     /**
      * Extracts the previous words context.
      *

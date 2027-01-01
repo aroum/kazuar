@@ -305,8 +305,9 @@ public final class Suggest {
         final boolean resultsArePredictions = !wordComposer.isComposingWord();
         if (resultsArePredictions && mDictionaryFacilitator.hasAtLeastOneInitializedMainDictionary()) {
             final Locale locale = mDictionaryFacilitator.getLocale();
-            final String contextStr = ngramContext != null ? ngramContext.extractPrevWordsContext() : "";
-            final String cacheKey = (locale != null ? locale.toLanguageTag() : "") + ":" + replaceYo + ":" + applicationPackage + ":" + blockedGeneration + ":" + learnedWordsRevision + ":" + contextStr;
+            final String cacheKey = predictionCacheKey(locale, ngramContext, replaceYo,
+                    settingsValuesForSuggestion, applicationPackage, blockedGeneration,
+                    learnedWordsRevision);
             final PredictionCacheEntry cached = mPredictionCache.get(cacheKey);
             if (cached != null) {
                 final ArrayList<SuggestedWordInfo> suggestionsList = new ArrayList<>(cached.mSuggestionsList);
@@ -442,8 +443,9 @@ public final class Suggest {
         }
 
         if (resultsArePredictions && mDictionaryFacilitator.hasAtLeastOneInitializedMainDictionary()) {
-            final String contextStr = ngramContext != null ? ngramContext.extractPrevWordsContext() : "";
-            final String cacheKey = (locale != null ? locale.toLanguageTag() : "") + ":" + replaceYo + ":" + applicationPackage + ":" + blockedGeneration + ":" + learnedWordsRevision + ":" + contextStr;
+            final String cacheKey = predictionCacheKey(locale, ngramContext, replaceYo,
+                    settingsValuesForSuggestion, applicationPackage, blockedGeneration,
+                    learnedWordsRevision);
             mPredictionCache.put(cacheKey, new PredictionCacheEntry(
                     new ArrayList<>(suggestionsList),
                     suggestionResults.mRawSuggestions != null
@@ -572,6 +574,15 @@ public final class Suggest {
      * @param info the suggestion info
      * @return whether it's fine to auto-correct to this.
      */
+    private static String predictionCacheKey(final Locale locale, final NgramContext context,
+            final boolean replaceYo, final SettingsValuesForSuggestion settings,
+            final String applicationPackage, final int blockedGeneration, final int historyRevision) {
+        return (locale == null ? "" : locale.toLanguageTag()) + ":" + replaceYo + ":"
+                + (settings != null && settings.mBlockPotentiallyOffensive) + ":"
+                + applicationPackage + ":" + blockedGeneration + ":" + historyRevision + ":"
+                + (context == null ? "" : context.predictionCacheKey());
+    }
+
     private void addContextPredictions(final ArrayList<SuggestedWordInfo> suggestions,
             final Locale locale, final NgramContext context, final boolean replaceYo) {
         int index = 0;
