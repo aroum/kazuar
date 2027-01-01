@@ -4,6 +4,7 @@ package io.github.aroum.kazuar.inputmethod.latin.settings
 import android.content.Context
 import io.github.aroum.kazuar.inputmethod.keyboard.TouchCalibration
 import io.github.aroum.kazuar.inputmethod.latin.personalization.AppWordUsage
+import io.github.aroum.kazuar.inputmethod.latin.personalization.BlockedWords
 import io.github.aroum.kazuar.inputmethod.latin.personalization.CorrectionRejections
 import io.github.aroum.kazuar.inputmethod.latin.personalization.PendingWords
 import org.json.JSONObject
@@ -44,6 +45,20 @@ class PersonalizationBackupTest {
         assertEquals(1, rejections.getCount(locale, "helo", "hello", 100))
         assertEquals(6, touch.offsetX("en:portrait", 'h'.code, 60))
         assertEquals(-4, touch.offsetY("en:portrait", 'h'.code, 80))
+    }
+
+    @Test fun blockedWordsAreNormalizedAndRestored() {
+        val words = BlockedWords(prefs(BlockedWords.PREFERENCES_NAME))
+        val generation = BlockedWords.generation()
+        assertTrue(words.add("  ПРИВЕТ  "))
+        assertTrue(words.contains("Привет"))
+        assertTrue(BlockedWords.generation() > generation)
+
+        val snapshot = PersonalizationBackup.validate(PersonalizationBackup.export(context))
+        words.remove("привет")
+        assertEquals(emptySet<String>(), words.words())
+        PersonalizationBackup.restore(context, snapshot)
+        assertTrue(words.contains("привет"))
     }
 
     @Test fun rejectsUnknownStoresAndOutOfRangeProfiles() {

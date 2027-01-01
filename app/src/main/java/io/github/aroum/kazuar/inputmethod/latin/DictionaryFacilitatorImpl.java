@@ -31,6 +31,7 @@ import io.github.aroum.kazuar.inputmethod.latin.common.Constants;
 import io.github.aroum.kazuar.inputmethod.latin.common.StringUtils;
 import io.github.aroum.kazuar.inputmethod.latin.permissions.PermissionsUtil;
 import io.github.aroum.kazuar.inputmethod.latin.personalization.AppWordUsage;
+import io.github.aroum.kazuar.inputmethod.latin.personalization.BlockedWords;
 import io.github.aroum.kazuar.inputmethod.latin.personalization.CorrectionRejections;
 import io.github.aroum.kazuar.inputmethod.latin.personalization.PersonalizationHelper;
 import io.github.aroum.kazuar.inputmethod.latin.personalization.PendingWords;
@@ -111,6 +112,7 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
 
 
     private volatile PendingWords mPendingWords;
+    private volatile BlockedWords mBlockedWords;
     private volatile AppWordUsage mAppWordUsage;
     private volatile CorrectionRejections mCorrectionRejections;
     private volatile boolean mHistorySuggestionsEnabled = true;
@@ -354,6 +356,10 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
         if (context == originalContext && mAppWordUsage == null && usePersonalizedDicts) {
             mAppWordUsage = new AppWordUsage(originalContext.getSharedPreferences(
                     AppWordUsage.PREFERENCES_NAME, Context.MODE_PRIVATE));
+        }
+        if (context == originalContext && mBlockedWords == null) {
+            mBlockedWords = new BlockedWords(originalContext.getSharedPreferences(
+                    BlockedWords.PREFERENCES_NAME, Context.MODE_PRIVATE));
         }
         final HashSet<String> subDictTypesToUse = new HashSet<>();
         subDictTypesToUse.add(Dictionary.TYPE_USER);
@@ -677,6 +683,12 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
         if (dictionary != null) {
             dictionary.removeUnigramEntryDynamically(word);
         }
+    }
+
+    @Override
+    public boolean isBlockedSuggestion(final String word) {
+        final BlockedWords blocked = mBlockedWords;
+        return blocked != null && blocked.contains(word);
     }
 
     @Override

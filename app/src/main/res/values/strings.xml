@@ -718,4 +718,8 @@ disposition rather than other common dispositions for Latin languages. [CHAR LIM
     <string name="learn_words_summary">Remember words you type even when autocorrection is off</string>
     <string name="adapt_touch">Adapt to your taps</string>
     <string name="reset_touch_calibration">Reset tap adaptation</string>
+    <string name="blocked_suggestion_words">Blocked suggestions</string>
+    <string name="block_suggestion_word">Block a suggestion</string>
+    <string name="unblock_suggestion_word">Unblock</string>
+    <string name="invalid_blocked_word">Cannot block this word</string>
 </resources>

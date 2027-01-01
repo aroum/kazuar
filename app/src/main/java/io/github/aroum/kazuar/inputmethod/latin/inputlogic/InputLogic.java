@@ -172,8 +172,10 @@ public final class InputLogic {
         if (word == null || mLatinIME == null) {
             return null;
         }
-        return io.github.aroum.kazuar.inputmethod.latin.PersonalDictionaryShortcutCache.getShortcutReplacement(
-                mLatinIME, word, getDictionaryFacilitatorLocale());
+        final String replacement = io.github.aroum.kazuar.inputmethod.latin.PersonalDictionaryShortcutCache
+                .getShortcutReplacement(mLatinIME, word, getDictionaryFacilitatorLocale());
+        return replacement == null || mDictionaryFacilitator.isBlockedSuggestion(replacement)
+                ? null : replacement;
     }
 
 

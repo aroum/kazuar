@@ -154,6 +154,10 @@ public interface DictionaryFacilitator {
             final boolean blockPotentiallyOffensive, final boolean typedAsIs,
             final boolean explicitlyConfirmed);
 
+    default boolean isBlockedSuggestion(final String word) {
+        return false;
+    }
+
     default void recordAppWord(final String app, final String word) {}
 
     default int getAppWordBonus(final String app, final String word) {

@@ -4,6 +4,7 @@ package io.github.aroum.kazuar.inputmethod.latin.settings
 import android.content.Context
 import io.github.aroum.kazuar.inputmethod.keyboard.TouchCalibration
 import io.github.aroum.kazuar.inputmethod.latin.personalization.AppWordUsage
+import io.github.aroum.kazuar.inputmethod.latin.personalization.BlockedWords
 import io.github.aroum.kazuar.inputmethod.latin.personalization.CorrectionRejections
 import io.github.aroum.kazuar.inputmethod.latin.personalization.PendingWords
 import org.json.JSONObject
@@ -14,6 +15,7 @@ internal object PersonalizationBackup {
         PendingWords.PREFERENCES_NAME to 512,
         CorrectionRejections.PREFERENCES_NAME to 512,
         AppWordUsage.PREFERENCES_NAME to 1024,
+        BlockedWords.PREFERENCES_NAME to BlockedWords.MAX_ENTRIES,
         TouchCalibration.PREFERENCES_NAME to 65536,
     )
 
@@ -49,6 +51,7 @@ internal object PersonalizationBackup {
             val editor = context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear()
             values.forEach { (key, value) -> editor.putLong(key, value) }
             check(editor.commit()) { "Cannot restore $name" }
+            if (name == BlockedWords.PREFERENCES_NAME) BlockedWords.invalidate()
         }
     }
 
@@ -61,6 +64,7 @@ internal object PersonalizationBackup {
         TouchCalibration.PREFERENCES_NAME ->
             value >= 0 && value ushr 24 in 1..48
                     && (value ushr 12 and 4095) <= 3000 && (value and 4095) <= 3000
+        BlockedWords.PREFERENCES_NAME -> value == 1L
         else -> false
     }
 }

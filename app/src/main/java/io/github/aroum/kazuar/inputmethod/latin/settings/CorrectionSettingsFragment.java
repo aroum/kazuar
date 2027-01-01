@@ -32,6 +32,7 @@ import io.github.aroum.kazuar.inputmethod.latin.userdictionary.UserDictionarySet
 import java.util.TreeSet;
 
 import io.github.aroum.kazuar.inputmethod.keyboard.TouchCalibration;
+import io.github.aroum.kazuar.inputmethod.latin.personalization.BlockedWords;
 
 /**
  * "Text correction" settings sub screen.
@@ -68,6 +69,12 @@ public final class CorrectionSettingsFragment extends SubScreenFragment
             });
         }
 
+        final Preference blockedWords = findPreference("blocked_suggestion_words");
+        if (blockedWords != null) blockedWords.setOnPreferenceClickListener(preference -> {
+            showBlockedWords();
+            return true;
+        });
+
         final Preference editPersonalDictionary =
                 findPreference(Settings.PREF_EDIT_PERSONAL_DICTIONARY);
         if (editPersonalDictionary != null) {
@@ -75,6 +82,38 @@ public final class CorrectionSettingsFragment extends SubScreenFragment
         }
 
         refreshEnabledSettings();
+    }
+
+    private void showBlockedWords() {
+        final Activity activity = getActivity();
+        if (activity == null) return;
+        final BlockedWords blocked = new BlockedWords(activity.getSharedPreferences(
+                BlockedWords.PREFERENCES_NAME, android.content.Context.MODE_PRIVATE));
+        final String[] words = blocked.words().stream().sorted().toArray(String[]::new);
+        new androidx.appcompat.app.AlertDialog.Builder(activity)
+                .setTitle(R.string.blocked_suggestion_words)
+                .setItems(words, (dialog, index) -> new androidx.appcompat.app.AlertDialog.Builder(activity)
+                        .setTitle(words[index])
+                        .setPositiveButton(R.string.unblock_suggestion_word, (confirmation, button) -> {
+                            blocked.remove(words[index]);
+                            showBlockedWords();
+                        })
+                        .setNegativeButton(android.R.string.cancel, null).show())
+                .setPositiveButton(R.string.block_suggestion_word, (dialog, button) -> {
+                    final android.widget.EditText field = new android.widget.EditText(activity);
+                    new androidx.appcompat.app.AlertDialog.Builder(activity)
+                            .setTitle(R.string.block_suggestion_word)
+                            .setView(field)
+                            .setPositiveButton(android.R.string.ok, (confirmation, id) -> {
+                                if (!blocked.add(field.getText().toString())) {
+                                    android.widget.Toast.makeText(activity, R.string.invalid_blocked_word,
+                                            android.widget.Toast.LENGTH_SHORT).show();
+                                }
+                                showBlockedWords();
+                            })
+                            .setNegativeButton(android.R.string.cancel, null).show();
+                })
+                .setNegativeButton(android.R.string.cancel, null).show();
     }
 
     @Override

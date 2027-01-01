@@ -22,6 +22,7 @@ import android.util.LruCache;
 
 import io.github.aroum.kazuar.inputmethod.keyboard.Keyboard;
 import io.github.aroum.kazuar.inputmethod.keyboard.KeyboardId;
+import io.github.aroum.kazuar.inputmethod.latin.personalization.BlockedWords;
 import io.github.aroum.kazuar.inputmethod.latin.SuggestedWords.SuggestedWordInfo;
 import io.github.aroum.kazuar.inputmethod.latin.common.Constants;
 import io.github.aroum.kazuar.inputmethod.latin.common.StringUtils;
@@ -298,11 +299,12 @@ public final class Suggest {
                 && settingsValuesForSuggestion.mSplitSpaceNeighborWords;
         final String applicationPackage = settingsValuesForSuggestion == null
                 ? null : settingsValuesForSuggestion.mApplicationPackage;
+        final int blockedGeneration = BlockedWords.generation();
         final boolean resultsArePredictions = !wordComposer.isComposingWord();
         if (resultsArePredictions && mDictionaryFacilitator.hasAtLeastOneInitializedMainDictionary()) {
             final Locale locale = mDictionaryFacilitator.getLocale();
             final String contextStr = ngramContext != null ? ngramContext.extractPrevWordsContext() : "";
-            final String cacheKey = (locale != null ? locale.toLanguageTag() : "") + ":" + replaceYo + ":" + applicationPackage + ":" + contextStr;
+            final String cacheKey = (locale != null ? locale.toLanguageTag() : "") + ":" + replaceYo + ":" + applicationPackage + ":" + blockedGeneration + ":" + contextStr;
             final PredictionCacheEntry cached = mPredictionCache.get(cacheKey);
             if (cached != null) {
                 final ArrayList<SuggestedWordInfo> suggestionsList = new ArrayList<>(cached.mSuggestionsList);
@@ -367,6 +369,8 @@ public final class Suggest {
             splitSuggestion = null;
         }
 
+        suggestionsContainer.removeIf(info -> !typedWordString.equals(info.mWord)
+                && mDictionaryFacilitator.isBlockedSuggestion(info.mWord));
         final int typedWordIndex = SuggestedWordInfo.removeDups(typedWordString, suggestionsContainer);
 
         final SuggestedWordInfo whitelistedWordInfo =
@@ -433,7 +437,7 @@ public final class Suggest {
 
         if (resultsArePredictions && mDictionaryFacilitator.hasAtLeastOneInitializedMainDictionary()) {
             final String contextStr = ngramContext != null ? ngramContext.extractPrevWordsContext() : "";
-            final String cacheKey = (locale != null ? locale.toLanguageTag() : "") + ":" + replaceYo + ":" + applicationPackage + ":" + contextStr;
+            final String cacheKey = (locale != null ? locale.toLanguageTag() : "") + ":" + replaceYo + ":" + applicationPackage + ":" + blockedGeneration + ":" + contextStr;
             mPredictionCache.put(cacheKey, new PredictionCacheEntry(
                     new ArrayList<>(suggestionsList),
                     suggestionResults.mRawSuggestions != null
@@ -488,6 +492,7 @@ public final class Suggest {
             final SuggestedWordInfo rejected = suggestionsContainer.remove(0);
             suggestionsContainer.add(1, rejected);
         }
+        suggestionsContainer.removeIf(info -> mDictionaryFacilitator.isBlockedSuggestion(info.mWord));
         SuggestedWordInfo.removeDups(null /* typedWord */, suggestionsContainer);
 
         // For some reason some suggestions with MIN_VALUE are making their way here.
