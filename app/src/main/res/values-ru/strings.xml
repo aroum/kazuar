@@ -400,4 +400,6 @@
     <string name="debug_dump_contacts">Выгрузить словарь контактов</string>
     <string name="learn_words">Обучаться на вводе</string>
     <string name="learn_words_summary">Запоминать введённые слова даже при выключенной автокоррекции</string>
+    <string name="adapt_touch">Адаптировать касания</string>
+    <string name="reset_touch_calibration">Сбросить адаптацию касаний</string>
 </resources>

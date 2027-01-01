@@ -716,4 +716,6 @@ disposition rather than other common dispositions for Latin languages. [CHAR LIM
     <string name="prefs_dump_dynamic_dicts">Dump dictionary</string>
     <string name="learn_words">Learn from typing</string>
     <string name="learn_words_summary">Remember words you type even when autocorrection is off</string>
+    <string name="adapt_touch">Adapt to your taps</string>
+    <string name="reset_touch_calibration">Reset tap adaptation</string>
 </resources>

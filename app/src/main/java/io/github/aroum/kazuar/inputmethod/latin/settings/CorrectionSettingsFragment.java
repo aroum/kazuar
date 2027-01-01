@@ -31,6 +31,8 @@ import io.github.aroum.kazuar.inputmethod.latin.userdictionary.UserDictionarySet
 
 import java.util.TreeSet;
 
+import io.github.aroum.kazuar.inputmethod.keyboard.TouchCalibration;
+
 /**
  * "Text correction" settings sub screen.
  *
@@ -52,6 +54,19 @@ public final class CorrectionSettingsFragment extends SubScreenFragment
     public void onCreate(final Bundle icicle) {
         super.onCreate(icicle);
         addPreferencesFromResource(R.xml.prefs_screen_correction);
+
+        final Preference resetTouchCalibration = findPreference("reset_touch_calibration");
+        if (resetTouchCalibration != null) {
+            resetTouchCalibration.setOnPreferenceClickListener(preference -> {
+                final Activity activity = getActivity();
+                if (activity == null) return false;
+                new TouchCalibration(
+                        activity.getSharedPreferences(
+                                TouchCalibration.PREFERENCES_NAME,
+                                android.content.Context.MODE_PRIVATE)).reset();
+                return true;
+            });
+        }
 
         final Preference editPersonalDictionary =
                 findPreference(Settings.PREF_EDIT_PERSONAL_DICTIONARY);

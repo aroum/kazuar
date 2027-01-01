@@ -105,6 +105,15 @@
             android:persistent="true" />
 
         <androidx.preference.CheckBoxPreference
+            android:key="pref_key_adapt_touch"
+            android:title="@string/adapt_touch"
+            android:defaultValue="true" />
+
+        <androidx.preference.Preference
+            android:key="reset_touch_calibration"
+            android:title="@string/reset_touch_calibration" />
+
+        <androidx.preference.CheckBoxPreference
             android:key="next_word_prediction"
             android:title="@string/bigram_prediction"
             android:summary="@string/bigram_prediction_summary"

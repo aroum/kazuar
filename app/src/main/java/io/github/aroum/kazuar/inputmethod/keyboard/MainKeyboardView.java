@@ -391,6 +391,20 @@ public final class MainKeyboardView extends KeyboardView implements
         // Remove any pending messages, except dismissing preview and key repeat.
         mTimerHandler.cancelLongPressTimers();
         super.setKeyboard(keyboard);
+        final Context context = getContext();
+        if (androidx.core.os.UserManagerCompat.isUserUnlocked(context)) {
+            final var settings = io.github.aroum.kazuar.inputmethod.latin.utils.DeviceProtectedUtils
+                    .getSharedPreferences(context);
+            final String language = keyboard.mId.getLocale().getLanguage();
+            final String profile = keyboard.mId.getLocale().toLanguageTag() + ":"
+                    + keyboard.mId.mSubtype.getExtraValueOf("KeyboardLayoutSet") + ":"
+                    + settings.getString("pref_keyboard_layout_" + language, "") + ":"
+                    + getResources().getConfiguration().orientation + ":"
+                    + keyboard.mId.mIsSplitLayout + ":" + keyboard.mId.mOneHandedModeEnabled;
+            keyboard.configureTouchCalibration(new TouchCalibration(
+                    context.getSharedPreferences(TouchCalibration.PREFERENCES_NAME, Context.MODE_PRIVATE)),
+                    settings, profile);
+        }
         mKeyDetector.setKeyboard(
                 keyboard, -getPaddingLeft(), -getPaddingTop() + getVerticalCorrection());
         PointerTracker.setKeyDetector(mKeyDetector);

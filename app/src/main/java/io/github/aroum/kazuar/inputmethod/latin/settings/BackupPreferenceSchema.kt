@@ -53,6 +53,7 @@ internal object BackupPreferenceSchema {
         "pref_key_use_multi_space_punctuation" to "boolean",
         "pref_key_use_personalized_dicts" to "boolean",
         "pref_key_learn_words" to "boolean",
+        "pref_key_adapt_touch" to "boolean",
         "pref_keyboard_height_scale" to "float",
         "pref_keyboard_layout_20110916" to "string",
         "pref_keyboard_layout_editing" to "string",

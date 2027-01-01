@@ -2565,6 +2565,10 @@ public final class InputLogic {
         final boolean typedAsIs = !mWordComposer.isBatchMode() && !mWordComposer.isResumed()
                 && chosenWord.contentEquals(chosenWordWithSuggestions)
                 && chosenWord.equals(mWordComposer.getTypedWord());
+        if (typedAsIs && !settingsValues.mIncognitoModeEnabled) {
+            final Keyboard keyboard = mLatinIME.mKeyboardSwitcher.getKeyboard();
+            if (keyboard != null) keyboard.observeConfirmedTouches(mWordComposer.getComposedDataSnapshot());
+        }
         performAdditionToUserHistoryDictionary(settingsValues, chosenWord, ngramContext,
                 typedAsIs, typedAsIs && commitType == LastComposedWord.COMMIT_TYPE_MANUAL_PICK);
         if (DebugFlags.DEBUG_ENABLED) {
