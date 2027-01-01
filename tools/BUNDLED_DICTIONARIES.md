@@ -74,3 +74,8 @@ Using `a80ef4de` as the baseline, Russian top-one hits changed from 0/8 to
 targeted by the vocabulary changes. This check exercises static native
 dictionary lookups and excludes ranking from personal history, two-word
 context and the Java suggestion pipeline.
+
+On the same sample, potential taps saved increased from 12 to 25 for Russian
+and from 8 to 19 for English. Each top-three hit replaces the letter taps
+needed for that continuation with one suggestion tap. The estimate excludes
+spaces and punctuation and assumes the user accepts every matching suggestion.
