@@ -20,3 +20,5 @@ add_test(NAME bundled_russian_bigram COMMAND dictionary-probe "${BUNDLED}/main_r
 add_test(NAME bundled_english_bigram COMMAND dictionary-probe "${BUNDLED}/main_en.dict" thank you)
 add_test(NAME missing_word COMMAND dictionary-probe "${BUNDLED}/main_en.dict" zzzqzxqqzz)
 set_tests_properties(missing_word PROPERTIES WILL_FAIL TRUE)
+add_test(NAME russian_conversational_prediction COMMAND dictionary-probe "${BUNDLED}/main_ru.dict" как --predictions)
+set_tests_properties(russian_conversational_prediction PROPERTIES PASS_REGULAR_EXPRESSION "^дела")

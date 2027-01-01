@@ -59,3 +59,18 @@ cmp /tmp/main_en.dict app/src/main/res/raw/main_en.dict
 For an end-to-end compiler check, compile `dictionaries/sample.combined` and
 probe `sample wordlist`, `shortcut --shortcut target` and
 `witelisted --shortcut whitelisted`. The last probe must print `whitelist`.
+
+## Compare conversational predictions
+
+Run the static prediction smoke sample against each candidate build.
+
+```sh
+python3 tools/check-prediction-quality.py /tmp/kazuar-dictionary-probe/dictionary-probe app/src/main/res/raw
+```
+
+Using `a80ef4de` as the baseline, Russian top-one hits changed from 0/8 to
+7/8 and top-three hits from 5/8 to 8/8. English top-one hits changed from
+2/8 to 4/8 and top-three hits from 4/8 to 7/8. The sample covers phrases
+targeted by the vocabulary changes. This check exercises static native
+dictionary lookups and excludes ranking from personal history, two-word
+context and the Java suggestion pipeline.
