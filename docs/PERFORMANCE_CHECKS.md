@@ -77,3 +77,18 @@ Captured in GitHub Actions run `53110776106` (non-debuggable benchmark build, fu
 | `keyboardDeletion` (7 keys) | `13.880` (min `8.717`, max `17.893`) | `4.333` / `17.412` / `55.220` | — |
 
 Bundled dictionary sizes: `main_ru.dict` 3.0 MiB, `main_en.dict` 2.8 MiB. Both `en_US` and `ru` status snapshots confirmed `main_dictionary=1, slow_connection=0, suggestions=1, learning=1`.
+
+## Typing after history warmup
+
+[Run 53112929190](https://github.com/aroum/kazuar/actions/runs/53112929190)
+measured commit `b58e632f` on API 36 x86_64 with five iterations per scenario.
+The run completed all six scenarios and published 30 Perfetto traces.
+
+| English typing scenario | Frame CPU P50 / P95 / P99, ms | Median synchronous key dispatch sum, ms |
+| --- | ---: | ---: |
+| Standard setup | 5.513 / 17.975 / 60.685 | 3.469 |
+| After three warmup word commits | 4.093 / 11.847 / 13.650 | 3.060 |
+
+Both scenarios dispatch 14 measured keys. The warmup also primes process state,
+and the standard setup does not explicitly clear the history. This run therefore
+cannot isolate the performance effect of history or measure asynchronous suggestion latency.
