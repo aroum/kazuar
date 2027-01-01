@@ -125,3 +125,22 @@ On this sample, the calibrated setting improves recall and reduces wrong
 replacements. Candidate ranking for these isolated typos is unchanged at
 top three. The targeted static next-word sample is documented separately
 in [Bundled dictionary resources](../tools/BUNDLED_DICTIONARIES.md).
+
+## Calibrated build on API 36 ARM64
+
+Commit `28a7190c` completed six local Macrobenchmark scenarios with full AOT
+compilation, five iterations each, and 30 validated Perfetto traces. Each
+suggestion measurement is the sum per iteration. The memory range covers
+five live IME snapshots taken before measurement.
+
+| Scenario | Key dispatch median, ms | Suggestion runs / median sum, ms | Frame CPU P50 / P95 / P99, ms | Live IME PSS, KiB |
+| --- | ---: | ---: | ---: | ---: |
+| Cold startup | — | — | 60.204 / 126.642 / 187.575 | — |
+| Keyboard show | — | — | 8.373 / 12.573 / 18.962 | — |
+| English typing | 5.702 | 8 / 16.910 | 3.098 / 29.828 / 40.111 | 36,946–43,949 |
+| English typing after history warmup | 6.642 | 8 / 15.243 | 3.066 / 29.453 / 34.826 | 41,623–53,947 |
+| Russian typing | 5.504 | 5 / 10.371 | 2.932 / 22.550 / 34.199 | 39,610–47,987 |
+| Keyboard deletion | 16.831 | — | 5.261 / 49.754 / 69.584 | — |
+
+Median time to initial display was 243.390 ms. Compare this run with future
+runs on the same ARM64 setup. Earlier x86_64 measurements used a different host.
