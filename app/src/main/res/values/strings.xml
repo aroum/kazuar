@@ -722,4 +722,10 @@ disposition rather than other common dispositions for Latin languages. [CHAR LIM
     <string name="block_suggestion_word">Block a suggestion</string>
     <string name="unblock_suggestion_word">Unblock</string>
     <string name="invalid_blocked_word">Cannot block this word</string>
+    <string name="edit_learned_words">Learned words</string>
+    <string name="search_learned_words">Search words</string>
+    <string name="no_learned_words">No learned words</string>
+    <string name="delete_learned_word">Delete word</string>
+    <string name="invalid_learned_word">Enter one word</string>
+    <string name="learned_words_error">Cannot access learned words</string>
 </resources>

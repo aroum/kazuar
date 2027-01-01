@@ -23,6 +23,7 @@ import android.util.LruCache;
 import io.github.aroum.kazuar.inputmethod.keyboard.Keyboard;
 import io.github.aroum.kazuar.inputmethod.keyboard.KeyboardId;
 import io.github.aroum.kazuar.inputmethod.latin.personalization.BlockedWords;
+import io.github.aroum.kazuar.inputmethod.latin.settings.LearnedWordsEditor;
 import io.github.aroum.kazuar.inputmethod.latin.SuggestedWords.SuggestedWordInfo;
 import io.github.aroum.kazuar.inputmethod.latin.common.Constants;
 import io.github.aroum.kazuar.inputmethod.latin.common.StringUtils;
@@ -300,11 +301,12 @@ public final class Suggest {
         final String applicationPackage = settingsValuesForSuggestion == null
                 ? null : settingsValuesForSuggestion.mApplicationPackage;
         final int blockedGeneration = BlockedWords.generation();
+        final int learnedWordsRevision = LearnedWordsEditor.revision();
         final boolean resultsArePredictions = !wordComposer.isComposingWord();
         if (resultsArePredictions && mDictionaryFacilitator.hasAtLeastOneInitializedMainDictionary()) {
             final Locale locale = mDictionaryFacilitator.getLocale();
             final String contextStr = ngramContext != null ? ngramContext.extractPrevWordsContext() : "";
-            final String cacheKey = (locale != null ? locale.toLanguageTag() : "") + ":" + replaceYo + ":" + applicationPackage + ":" + blockedGeneration + ":" + contextStr;
+            final String cacheKey = (locale != null ? locale.toLanguageTag() : "") + ":" + replaceYo + ":" + applicationPackage + ":" + blockedGeneration + ":" + learnedWordsRevision + ":" + contextStr;
             final PredictionCacheEntry cached = mPredictionCache.get(cacheKey);
             if (cached != null) {
                 final ArrayList<SuggestedWordInfo> suggestionsList = new ArrayList<>(cached.mSuggestionsList);
@@ -437,7 +439,7 @@ public final class Suggest {
 
         if (resultsArePredictions && mDictionaryFacilitator.hasAtLeastOneInitializedMainDictionary()) {
             final String contextStr = ngramContext != null ? ngramContext.extractPrevWordsContext() : "";
-            final String cacheKey = (locale != null ? locale.toLanguageTag() : "") + ":" + replaceYo + ":" + applicationPackage + ":" + blockedGeneration + ":" + contextStr;
+            final String cacheKey = (locale != null ? locale.toLanguageTag() : "") + ":" + replaceYo + ":" + applicationPackage + ":" + blockedGeneration + ":" + learnedWordsRevision + ":" + contextStr;
             mPredictionCache.put(cacheKey, new PredictionCacheEntry(
                     new ArrayList<>(suggestionsList),
                     suggestionResults.mRawSuggestions != null

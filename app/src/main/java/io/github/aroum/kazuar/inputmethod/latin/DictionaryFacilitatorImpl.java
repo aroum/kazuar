@@ -665,7 +665,7 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
             }
         }
         final PendingWords pendingWords = mPendingWords;
-        final boolean alreadyLearned = userHistoryDictionary.isValidWord(secondWord);
+        final boolean alreadyLearned = userHistoryDictionary.isInDictionary(secondWord);
         boolean isValid = maxFreq > 0 || alreadyLearned;
         if (!isValid && maxFreq < 0) {
             if (!typedAsIs || pendingWords == null || secondWord.isEmpty()

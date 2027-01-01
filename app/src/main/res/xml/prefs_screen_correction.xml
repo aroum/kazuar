@@ -114,6 +114,10 @@
             android:title="@string/reset_touch_calibration" />
 
         <androidx.preference.Preference
+            android:key="edit_learned_words"
+            android:title="@string/edit_learned_words" />
+
+        <androidx.preference.Preference
             android:key="blocked_suggestion_words"
             android:title="@string/blocked_suggestion_words" />
 

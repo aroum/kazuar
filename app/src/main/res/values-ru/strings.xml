@@ -406,4 +406,10 @@
     <string name="block_suggestion_word">Заблокировать подсказку</string>
     <string name="unblock_suggestion_word">Разблокировать</string>
     <string name="invalid_blocked_word">Не удалось заблокировать слово</string>
+    <string name="edit_learned_words">Выученные слова</string>
+    <string name="search_learned_words">Поиск слов</string>
+    <string name="no_learned_words">Нет выученных слов</string>
+    <string name="delete_learned_word">Удалить слово</string>
+    <string name="invalid_learned_word">Введите одно слово</string>
+    <string name="learned_words_error">Не удалось открыть выученные слова</string>
 </resources>
