@@ -144,3 +144,20 @@ five live IME snapshots taken before measurement.
 
 Median time to initial display was 243.390 ms. Compare this run with future
 runs on the same ARM64 setup. Earlier x86_64 measurements used a different host.
+
+## Repeat after the Android history write fix
+
+Commit `6b6fb12f` completed the same six scenarios and produced 30 validated
+Perfetto traces on the same emulator. The fixture, workload and iteration
+count were unchanged.
+
+| Scenario | Key dispatch median, ms | Suggestion runs / median sum, ms | Frame CPU P50 / P95 / P99, ms | Live IME PSS, KiB |
+| --- | ---: | ---: | ---: | ---: |
+| Cold startup | — | — | 65.038 / 138.664 / 146.363 | — |
+| Keyboard show | — | — | 9.063 / 32.701 / 37.648 | — |
+| English typing | 5.906 | 8 / 16.298 | 3.016 / 33.567 / 37.732 | 37,656–44,176 |
+| English typing after history warmup | 6.511 | 8 / 16.392 | 3.158 / 24.416 / 40.340 | 40,581–48,924 |
+| Russian typing | 3.495 | 5 / 12.102 | 3.209 / 18.734 / 36.228 | 39,518–48,297 |
+| Keyboard deletion | 19.732 | — | 3.369 / 32.850 / 51.316 | — |
+
+Median time to initial display was 189.709 ms.
