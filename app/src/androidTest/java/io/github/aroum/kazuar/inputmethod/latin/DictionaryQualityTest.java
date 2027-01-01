@@ -14,6 +14,7 @@ import io.github.aroum.kazuar.inputmethod.latin.settings.SettingsValuesForSugges
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
@@ -102,7 +103,11 @@ public class DictionaryQualityTest {
                 0, new SettingsValuesForSuggestion(false), 0, 1f, null);
         assertNotNull(predictions);
         assertTrue(previousWords + " → " + expected + ": " + predictions,
-                predictions.stream().limit(3).anyMatch(info -> expected.equals(info.mWord)));
+                predictions.stream()
+                        .sorted(Comparator.comparingInt((SuggestedWords.SuggestedWordInfo info) -> info.mScore)
+                                .reversed().thenComparingInt(info -> info.mCodePointCount)
+                                .thenComparing(info -> info.mWord))
+                        .limit(3).anyMatch(info -> expected.equals(info.mWord)));
     }
 
     private static void checkDictionary(int resource, Locale locale, String word,

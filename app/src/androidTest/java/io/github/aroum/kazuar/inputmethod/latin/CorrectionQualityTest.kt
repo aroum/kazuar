@@ -21,8 +21,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.BufferedReader
+import java.io.InputStreamReader
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import java.util.regex.Pattern
 
 @RunWith(AndroidJUnit4::class)
 class CorrectionQualityTest {
@@ -33,18 +36,23 @@ class CorrectionQualityTest {
     @Test fun reportTypingQualityByLanguageLevelAndSplit() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
-        val cases = instrumentation.context.assets.open("correction-cases.tsv").bufferedReader().useLines {
-            it.drop(1).map { line ->
-                val (split, language, input, expected) = line.split('\t')
-                Case(split, language, input, expected)
-            }.toList()
+        val cases = ArrayList<Case>()
+        val tab = Pattern.compile("\t")
+        BufferedReader(InputStreamReader(instrumentation.context.assets.open("correction-cases.tsv"),
+            Charsets.UTF_8)).use { reader ->
+            reader.readLine()
+            while (true) {
+                val line = reader.readLine() ?: break
+                val columns = tab.split(line)
+                cases.add(Case(columns[0], columns[1], columns[2], columns[3]))
+            }
         }
         assertEquals(5000, cases.size)
         Settings.init(context)
         RichInputMethodManager.init(context)
         val thresholds = context.resources.getStringArray(R.array.auto_correction_threshold_values)
         assertEquals(3, thresholds.size)
-        for ((language, inputs) in cases.groupBy(Case::language)) {
+        for (language in arrayOf("en", "ru")) {
             val locale = if (language == "en") Locale.US else Locale.forLanguageTag(language)
             val keyboard = keyboard(context, locale, language)
             val dictionaries = DictionaryFacilitatorImpl()
@@ -56,7 +64,8 @@ class CorrectionQualityTest {
                 for ((level, threshold) in thresholds.withIndex()) {
                     suggest.setAutoCorrectionThreshold(threshold.toFloat())
                     val counts = mutableMapOf<Pair<String, Boolean>, Counts>()
-                    for (case in inputs) {
+                    for (case in cases) {
+                        if (case.language != language) continue
                         val result = suggestions(suggest, keyboard, case.input)
                         val typo = case.input != case.expected
                         val tally = counts.getOrPut(case.split to typo) { Counts() }
