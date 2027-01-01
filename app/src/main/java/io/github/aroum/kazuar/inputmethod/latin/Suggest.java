@@ -222,6 +222,7 @@ public final class Suggest {
 
         final Locale activeLocale = locale == null ? Locale.getDefault() : locale;
         final String lowerTyped = typedWordString.toLowerCase(activeLocale);
+        if (lowerTyped.length() != typedWordString.length()) return null;
         final int len = lowerTyped.length();
 
         String bestCandidate = null;
@@ -244,7 +245,7 @@ public final class Suggest {
                 continue;
             }
 
-            final int totalScore = freq1 + freq2;
+            final int totalScore = Math.min(freq1, freq2);
             if (totalScore > bestScore) {
                 bestScore = totalScore;
                 bestSplitIndex = i;
@@ -267,13 +268,20 @@ public final class Suggest {
             return new SuggestedWordInfo(
                     bestCandidate,
                     "" /* prevWordsContext */,
-                    SuggestedWordInfo.MAX_SCORE - 1,
-                    SuggestedWordInfo.KIND_CORRECTION,
+                    splitCandidateScore(bestScore),
+                    SuggestedWordInfo.KIND_CORRECTION
+                            | SuggestedWordInfo.KIND_FLAG_APPROPRIATE_FOR_AUTO_CORRECTION,
                     Dictionary.DICTIONARY_USER_TYPED,
                     bestSplitIndex + 1 /* indexOfTouchPointOfSecondWord */,
                     SuggestedWordInfo.NOT_A_CONFIDENCE);
         }
         return null;
+    }
+
+    static int splitCandidateScore(final int frequency) {
+        // Dictionary probabilities are 8-bit. Limit this fallback to a quarter of the
+        // native score scale because a nearby letter alone cannot confirm a space error.
+        return Math.min(255, Math.max(0, frequency)) * 250_000 / 255;
     }
 
     // Retrieves suggestions for non-batch input (typing, recorrection, predictions...)
@@ -346,7 +354,12 @@ public final class Suggest {
         if (splitSpaceNeighborWords && !foundInDictionary && !mDictionaryFacilitator.isValidSuggestionWord(typedWordString)) {
             splitSuggestion = getSpaceNeighborSplitSuggestion(wordComposer, keyboard, locale);
             if (splitSuggestion != null) {
-                suggestionsContainer.add(0, splitSuggestion);
+                int index = 0;
+                while (index < suggestionsContainer.size()
+                        && suggestionsContainer.get(index).mScore >= splitSuggestion.mScore) {
+                    index++;
+                }
+                suggestionsContainer.add(index, splitSuggestion);
             }
         } else {
             splitSuggestion = null;
@@ -379,7 +392,7 @@ public final class Suggest {
                 && mDictionaryFacilitator.hasAtLeastOneInitializedMainDictionary();
         final boolean hasAutoCorrection = canAutoCorrect && isAutoCorrectionCandidate(
                 replacement, suggestionsContainer.size() > 1 ? suggestionsContainer.get(1) : null,
-                splitSuggestion, consideredWord, settingsValuesForSuggestion);
+                consideredWord, settingsValuesForSuggestion);
 
         final SuggestedWordInfo typedWordInfo = new SuggestedWordInfo(typedWordString,
                 "" /* prevWordsContext */, SuggestedWordInfo.MAX_SCORE,
@@ -541,10 +554,8 @@ public final class Suggest {
      */
     boolean isAutoCorrectionCandidate(final SuggestedWordInfo replacement,
             final SuggestedWordInfo runnerUp,
-            final SuggestedWordInfo splitSuggestion, final String consideredWord,
-            final SettingsValuesForSuggestion settings) {
+            final String consideredWord, final SettingsValuesForSuggestion settings) {
         if (replacement == null) return false;
-        if (replacement == splitSuggestion) return true;
         if (replacement.isKindOf(SuggestedWordInfo.KIND_SHORTCUT)) {
             return settings != null && settings.mEnableMacroReplacements;
         }

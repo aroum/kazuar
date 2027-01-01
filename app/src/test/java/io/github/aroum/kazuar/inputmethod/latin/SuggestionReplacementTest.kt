@@ -17,8 +17,14 @@ class SuggestionReplacementTest {
         val enabled = SettingsValuesForSuggestion(false, false, false, true)
         val disabled = SettingsValuesForSuggestion(false, false, false, false)
 
-        assertTrue(suggest.isAutoCorrectionCandidate(macro, null, null, "exp", enabled))
-        assertFalse(suggest.isAutoCorrectionCandidate(macro, null, null, "exp", disabled))
-        assertFalse(suggest.isAutoCorrectionCandidate(null, null, null, "exp", enabled))
+        assertTrue(suggest.isAutoCorrectionCandidate(macro, null, "exp", enabled))
+        assertFalse(suggest.isAutoCorrectionCandidate(macro, null, "exp", disabled))
+        assertFalse(suggest.isAutoCorrectionCandidate(null, null, "exp", enabled))
+    }
+    @Test fun spaceFallbackScoreIsBoundedAndUsesDictionaryFrequency() {
+        assertTrue(Suggest.splitCandidateScore(120) > Suggest.splitCandidateScore(30))
+        assertTrue(Suggest.splitCandidateScore(0) == 0)
+        assertTrue(Suggest.splitCandidateScore(255) == 250_000)
+        assertTrue(Suggest.splitCandidateScore(1000) == 250_000)
     }
 }
