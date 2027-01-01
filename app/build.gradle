@@ -207,7 +207,7 @@ def generateCorrectionFixture = tasks.register('generateCorrectionFixture', Exec
             '--output', correctionFixture.get().asFile
 }
 android.sourceSets.androidTest.assets.srcDir(correctionFixtureDir)
-tasks.matching { it.name == 'mergeCiAndroidTestAssets' }.configureEach {
+tasks.matching { it.name in ['mergeCiAndroidTestAssets', 'generateCiAndroidTestLintModel', 'lintAnalyzeCiAndroidTest'] }.configureEach {
     dependsOn generateCorrectionFixture
 }
 
