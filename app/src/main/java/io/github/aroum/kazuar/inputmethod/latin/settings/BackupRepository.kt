@@ -54,7 +54,7 @@ internal object BackupRepository {
         }
     }
 
-    private fun export(context: Context, prefs: SharedPreferences, uri: Uri, operation: Int) {
+    internal fun export(context: Context, prefs: SharedPreferences, uri: Uri, operation: Int) {
         val entries = linkedMapOf<String, ByteArray>()
         if (operation == 1001 || operation == 1007) {
             entries["settings.json"] = prefs.all.let { values ->
@@ -68,7 +68,7 @@ internal object BackupRepository {
         }
         if (operation == 1005 || operation == 1007) {
             synchronized(PersonalizationHelper.DICTIONARY_IO_LOCK) {
-                PersonalizationHelper.flushAllUserHistoryDictionaries()
+                check(PersonalizationHelper.flushAllUserHistoryDictionaries()) { "Cannot save typing history" }
                 entries["history.json"] = HistoryBackup.export(context)
                         .put("personalization", PersonalizationBackup.export(context))
                         .toString().toByteArray(Charsets.UTF_8)
@@ -151,7 +151,7 @@ internal object BackupRepository {
                         previousPersonalization)
                 try {
                     if (history != null) {
-                        PersonalizationHelper.flushAllUserHistoryDictionaries()
+                        check(PersonalizationHelper.flushAllUserHistoryDictionaries()) { "Cannot save typing history" }
                         PersonalizationHelper.closeAllUserHistoryDictionaries()
                         context.filesDir.listFiles { _, name -> name.startsWith(UserHistoryDictionary.NAME + ".") }
                                 ?.forEach { file ->

@@ -95,18 +95,15 @@ public class PersonalizationHelper {
         }
     }
 
-    public static void flushAllUserHistoryDictionaries() {
+    public static boolean flushAllUserHistoryDictionaries() {
+        boolean success = true;
         synchronized (sLangUserHistoryDictCache) {
-            for (final ConcurrentHashMap.Entry<String, SoftReference<UserHistoryDictionary>> entry
-                    : sLangUserHistoryDictCache.entrySet()) {
-                if (entry.getValue() != null) {
-                    final UserHistoryDictionary dict = entry.getValue().get();
-                    if (dict != null) {
-                        dict.flushSync();
-                    }
-                }
+            for (final SoftReference<UserHistoryDictionary> reference : sLangUserHistoryDictCache.values()) {
+                final UserHistoryDictionary dictionary = reference.get();
+                if (dictionary != null) success &= dictionary.flushSync();
             }
         }
+        return success;
     }
 
     private static volatile int sHistoryGeneration;

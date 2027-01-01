@@ -119,8 +119,15 @@ template<class DictConstants, class DictBuffers, class DictBuffersPtr>
     if (!file) { close(fd); unlink(staging.data()); return false; }
     bool success = writeBufferToFile(file, buffer) && fflush(file) == 0 && fsync(fd) == 0;
     if (fclose(file) != 0) success = false;
-    // link publishes a complete inode atomically, preserving the existing no-overwrite contract.
+    // Publish the complete file atomically without overwriting an existing entry.
+#ifdef __ANDROID__
+    // Untrusted Android apps cannot create hard links, even in their own data directories.
+    if (success) {
+        success = renameat2(AT_FDCWD, staging.data(), AT_FDCWD, filePath, RENAME_NOREPLACE) == 0;
+    }
+#else
     if (success) success = link(staging.data(), filePath) == 0;
+#endif
     unlink(staging.data());
     return success;
 }
