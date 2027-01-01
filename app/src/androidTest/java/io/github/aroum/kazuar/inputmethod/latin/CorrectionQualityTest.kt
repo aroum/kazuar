@@ -87,6 +87,35 @@ class CorrectionQualityTest {
         }
     }
 
+    @Test fun russianSpacingAndYoUseTheRealKeyboardAndDictionary() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val locale = Locale.forLanguageTag("ru")
+        Settings.init(context)
+        RichInputMethodManager.init(context)
+        val keyboard = keyboard(context, locale, "ru")
+        val dictionaries = DictionaryFacilitatorImpl()
+        try {
+            dictionaries.resetDictionaries(context, locale, false, false, false, null, "", null)
+            dictionaries.waitForLoadingMainDictionaries(15, TimeUnit.SECONDS)
+            assertTrue(dictionaries.hasAtLeastOneInitializedMainDictionary())
+            val suggest = Suggest(dictionaries)
+            suggest.setAutoCorrectionThreshold(
+                context.resources.getStringArray(R.array.auto_correction_threshold_values)[1].toFloat())
+            for (word in arrayOf("все", "всё", "еще", "ещё", "ВСЕ", "ВСЁ")) {
+                val result = suggestions(suggest, keyboard, word)
+                assertEquals(word, result.getWord(0))
+                assertTrue("Unexpected replacement of $word", !result.mWillAutoCorrect)
+            }
+            for (word in arrayOf("приветкак", "приветмкак")) {
+                val result = suggestions(suggest, keyboard, word)
+                assertTrue("$word: $result",
+                    (0 until result.size()).any { result.getWord(it) == "привет как" })
+            }
+        } finally {
+            dictionaries.closeDictionaries()
+        }
+    }
+
     private fun suggestions(suggest: Suggest, keyboard: Keyboard, input: String): SuggestedWords {
         val composer = WordComposer()
         val letters = input.codePoints().toArray()
