@@ -90,7 +90,7 @@ internal object BackupRepository {
         }
     }
 
-    private fun restore(context: Context, prefs: SharedPreferences, uri: Uri, operation: Int) {
+    internal fun restore(context: Context, prefs: SharedPreferences, uri: Uri, operation: Int) {
         synchronized(PersonalizationHelper.DICTIONARY_IO_LOCK) {
             BackupRestoreJournal.recover(context, prefs)
         }
