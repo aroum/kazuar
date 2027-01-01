@@ -34,6 +34,38 @@ class WordEditingTest {
         override fun setNeutralSuggestionStrip() {}
     }
 
+    @Test fun expandCompositionCommitsOnlyVerifiedEditorText() {
+        for (acceptsRegion in listOf(false, true)) {
+            val ime = Robolectric.buildService(TestIme::class.java).get()
+            val editor = EditText(ime).apply {
+                setText("моя клав иатура")
+                setSelection(length())
+            }
+            var regionRequests = 0
+            ime.editorConnection = object : BaseInputConnection(editor, true) {
+                override fun getEditable() = editor.text
+                override fun setComposingRegion(start: Int, end: Int): Boolean {
+                    regionRequests++
+                    return acceptsRegion && super.setComposingRegion(start, end)
+                }
+            }
+            val connection = InputLogic(ime, io.github.aroum.kazuar.inputmethod.latin.DictionaryFacilitatorImpl())
+                .mConnection
+            connection.resetCachesUponCursorMoveAndReturnSuccess(editor.selectionStart, editor.selectionEnd, false)
+            connection.beginBatchEdit()
+            try {
+                assertEquals(false, connection.expandCompositionBeforeCursor("клав ошибка"))
+                assertEquals(0, regionRequests)
+                assertEquals(acceptsRegion, connection.expandCompositionBeforeCursor("клав иатура"))
+                assertEquals(1, regionRequests)
+                if (acceptsRegion) connection.commitText("клавиатура", 1)
+            } finally {
+                connection.endBatchEdit()
+            }
+            assertEquals(if (acceptsRegion) "моя клавиатура" else "моя клав иатура", editor.text.toString())
+        }
+    }
+
     @Test fun deleteAndInsertAtEitherWordKeepsSeparator() {
         for (position in listOf("цифрые".length, "цифрые которые".length, -1, -2)) {
             val prediction = position < 0

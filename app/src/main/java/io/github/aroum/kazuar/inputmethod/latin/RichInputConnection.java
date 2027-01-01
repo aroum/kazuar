@@ -597,7 +597,8 @@ public final class RichInputConnection {
         if (liveText == null || liveText.length() < expectedText.length()
                 || !TextUtils.equals(expectedText,
                         liveText.subSequence(liveText.length() - expectedText.length(), liveText.length()))
-                || !isConnected() || !mIC.setComposingRegion(start, mExpectedSelEnd)) return false;
+                || !isConnected() || !TextUtils.isEmpty(mIC.getSelectedText(0))
+                || !mIC.setComposingRegion(start, mExpectedSelEnd)) return false;
         mCommittedTextBeforeComposingText.setLength(0);
         mCommittedTextBeforeComposingText.append(liveText, 0, liveText.length() - expectedText.length());
         mComposingText.setLength(0);
