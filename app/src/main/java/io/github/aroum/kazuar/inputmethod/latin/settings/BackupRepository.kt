@@ -129,6 +129,9 @@ internal object BackupRepository {
             val staged = File(transaction, "new")
             if (history != null) HistoryBackup.build(history, staged)
             synchronized(PersonalizationHelper.DICTIONARY_IO_LOCK) {
+                if (history != null) {
+                    check(PersonalizationHelper.flushAllUserHistoryDictionaries()) { "Cannot save typing history" }
+                }
                 val oldSettings = prefs.all
                 val oldFiles = mutableListOf<File>()
                 val installed = mutableListOf<File>()
@@ -143,7 +146,6 @@ internal object BackupRepository {
                         previousPersonalization)
                 try {
                     if (history != null) {
-                        check(PersonalizationHelper.flushAllUserHistoryDictionaries()) { "Cannot save typing history" }
                         PersonalizationHelper.closeAllUserHistoryDictionaries()
                         context.filesDir.listFiles { _, name -> name.startsWith(UserHistoryDictionary.NAME + ".") }
                                 ?.forEach { file ->
@@ -194,8 +196,11 @@ internal object BackupRepository {
                 CustomLayoutStore.releasePrepared(it)
                 CustomFontStore.releasePrepared(it)
             }
-            if (!File(transaction, "retain").exists()) transaction.deleteRecursively()
-            BackupRestoreJournal.unregister(transaction)
+            try {
+                if (!File(transaction, "retain").exists()) BackupRestoreJournal.discard(transaction)
+            } finally {
+                BackupRestoreJournal.unregister(transaction)
+            }
         }
     }
 

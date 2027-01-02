@@ -37,6 +37,14 @@ internal object BackupRestoreJournal {
         FileOutputStream(File(root, "committed")).use { it.fd.sync() }
     }
 
+    fun discard(root: File) {
+        val journal = File(root, "journal.json")
+        // Invalidate the journal before removing any evidence recovery relies on.
+        AtomicFile(journal).delete()
+        check(!journal.exists() && !File(root, "journal.json.bak").exists())
+        check(!root.exists() || root.deleteRecursively())
+    }
+
     @JvmStatic fun recover(context: Context, prefs: SharedPreferences) {
         if (!UserManagerCompat.isUserUnlocked(context)) return
         val directory = context.applicationContext.filesDir
@@ -47,19 +55,22 @@ internal object BackupRestoreJournal {
                         error("A previous backup requires recovery: $root")
                     }
                     if (File(root, "committed").exists()) {
-                        check(root.deleteRecursively())
+                        discard(root)
                         return@forEach
                     }
                     val file = AtomicFile(File(root, "journal.json"))
                     if (!file.baseFile.exists() && !File(root, "journal.json.bak").exists()) {
-                        check(root.deleteRecursively())
+                        discard(root)
                         return@forEach
                     }
                     val json = JSONObject(String(file.readFully(), Charsets.UTF_8))
                     val old = json.getJSONArray("oldFiles").strings().toSet()
                     val fresh = json.getJSONArray("newFiles").strings()
                     val previous = File(root, "previous")
-                    fresh.forEach { name ->
+                    val staged = File(root, "new")
+                    fresh.forEach entry@{ name ->
+                        // A successful install renames the staged entry out of this directory.
+                        if (File(staged, name).exists()) return@entry
                         val target = File(directory, name)
                         // A file with an old name not moved into previous is still the original.
                         if (File(previous, name).exists() || name !in old) {
@@ -78,7 +89,7 @@ internal object BackupRestoreJournal {
                     json.optJSONObject("personalization")?.let {
                         PersonalizationBackup.restore(context, PersonalizationBackup.validate(it))
                     }
-                    check(root.deleteRecursively())
+                    discard(root)
                 }
     }
 

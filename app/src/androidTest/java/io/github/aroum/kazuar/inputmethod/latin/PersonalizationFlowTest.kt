@@ -15,6 +15,7 @@ import io.github.aroum.kazuar.inputmethod.latin.personalization.PendingWords
 import io.github.aroum.kazuar.inputmethod.latin.personalization.PersonalizationHelper
 import io.github.aroum.kazuar.inputmethod.latin.personalization.UserHistoryDictionary
 import io.github.aroum.kazuar.inputmethod.latin.settings.BackupRepository
+import io.github.aroum.kazuar.inputmethod.latin.settings.BackupRestoreJournal
 import io.github.aroum.kazuar.inputmethod.latin.settings.LearnedWordsEditor
 import io.github.aroum.kazuar.inputmethod.latin.settings.PersonalizationBackup
 import io.github.aroum.kazuar.inputmethod.latin.settings.Settings
@@ -106,6 +107,49 @@ class PersonalizationFlowTest {
         val restoredTouch = TouchCalibration(prefs(TouchCalibration.PREFERENCES_NAME))
         assertEquals(6, restoredTouch.offsetX("ru:portrait", 'п'.code, 60))
         assertEquals(-4, restoredTouch.offsetY("ru:portrait", 'п'.code, 80))
+    }
+
+    @Test
+    fun interruptedRestoreKeepsHistoryFlushedAfterAnOlderJournalWasWritten() {
+        val locale = Locale.forLanguageTag("qab")
+        val word = "interruptedrestoreword"
+        val name = UserHistoryDictionary.NAME + ".qab.dict"
+        val live = File(context.filesDir, name)
+        val installedName = UserHistoryDictionary.NAME + ".qac.dict"
+        val installed = File(context.filesDir, installedName)
+        val settings = prefs("test-interrupted-history-restore")
+        val root = File.createTempFile("restore-test-history-", "", context.filesDir)
+        assertTrue(root.delete() && root.mkdir())
+        val history = PersonalizationHelper.getUserHistoryDictionary(context, locale, null)
+        try {
+            assertFalse(live.exists())
+            UserHistoryDictionary.addToDictionary(history, NgramContext.EMPTY_PREV_WORDS_INFO,
+                word, true, (System.currentTimeMillis() / 1000).toInt())
+            assertTrue(LearnedWordsEditor.words(context, locale).contains(word))
+
+            // Older versions recorded the file list before flushing in-memory history.
+            assertTrue(File(root, "new/" + name).mkdirs())
+            val staged = File(root, "new/" + installedName)
+            assertTrue(staged.mkdir())
+            BackupRestoreJournal.begin(root, settings, emptySet(), emptyList(),
+                listOf(name, installedName))
+            assertTrue(history.flushSync())
+            history.closeSync()
+            assertTrue(live.exists())
+            assertTrue(staged.renameTo(installed))
+
+            BackupRestoreJournal.recover(context, settings)
+
+            assertTrue("Recovery must keep the original dictionary", live.exists())
+            assertTrue(LearnedWordsEditor.words(context, locale).contains(word))
+            assertFalse(installed.exists())
+            assertFalse(root.exists())
+        } finally {
+            history.closeSync()
+            live.deleteRecursively()
+            installed.deleteRecursively()
+            root.deleteRecursively()
+        }
     }
 
     @Test
