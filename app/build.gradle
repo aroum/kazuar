@@ -33,7 +33,7 @@ android {
         resourceConfigurations += ['en', 'ru']
         resValue 'string', 'build_revision', buildRevision
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        versionCode 34
+        versionCode 35
         versionName "${baseVersionName}+${buildRevision.take(7)}"
     }
 
